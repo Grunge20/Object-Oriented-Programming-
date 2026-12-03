@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Game Explorer | Phaser Fight</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="game-shell">
+      <div id="game-container" aria-label="Game Explorer fighting game">
+        <div id="loading-screen" role="status">
+          <div class="loading-title">GAME EXPLORER</div>
+          <div id="loading-message">Loading game engine…</div>
+        </div>
+      </div>
+      <p class="fallback">If the game does not load, check your internet connection so Phaser can be downloaded from its CDN.</p>
+    </main>
+
+    <script>
+      // Load Phaser without blocking the page, and show a useful error if the CDN is unreachable.
+      const loadingMessage = document.querySelector('#loading-message');
+      const phaser = document.createElement('script');
+      phaser.src = 'https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js';
+      phaser.onload = () => {
+        loadingMessage.textContent = 'Starting game…';
+        const gameScript = document.createElement('script');
+        gameScript.src = 'game.js';
+        document.body.appendChild(gameScript);
+      };
+      phaser.onerror = () => {
+        loadingMessage.textContent = 'Phaser could not load. Check your internet connection and refresh.';
+      };
+      document.body.appendChild(phaser);
+    </script>
+  </body>
+</html>

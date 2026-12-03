@@ -1,0 +1,230 @@
+/* Game Explorer: a small Phaser fighting game implemented with reusable characters. */
+
+const WIDTH = 1000;
+const HEIGHT = 650;
+const ARENA = { left: 36, right: WIDTH - 36, top: 112, bottom: HEIGHT - 36 };
+const PLAYER_COLOR = 0xf04444;
+const NPC_COLOR = 0x3986e8;
+const DAMAGE = 10;
+const ATTACK_COOLDOWN = 5000;
+
+class Character extends Phaser.Physics.Arcade.Sprite {
+  constructor(scene, x, y, color, name) {
+    super(scene, x, y, 'character');
+    this.characterColor = color;
+    this.characterName = name;
+    this.maxHp = 100;
+    this.hp = 100;
+    this.speed = 230;
+    this.attackReadyAt = 0;
+    this.isDefeated = false;
+
+    scene.add.existing(this);
+    scene.physics.add.existing(this);
+    this.setTint(color);
+    this.setCollideWorldBounds(true);
+    this.setBounce(0);
+    this.body.setSize(48, 48);
+    this.body.setOffset(8, 8);
+  }
+
+  move(directionX, directionY) {
+    const direction = new Phaser.Math.Vector2(directionX, directionY);
+    if (direction.lengthSq() > 1) direction.normalize();
+    this.setVelocity(direction.x * this.speed, direction.y * this.speed);
+  }
+
+  canAttack(now) {
+    return !this.isDefeated && now >= this.attackReadyAt;
+  }
+
+  takeDamage(amount) {
+    if (this.isDefeated) return;
+    this.hp = Math.max(0, this.hp - amount);
+    this.scene.updateHud();
+    this.scene.tweens.add({ targets: this, alpha: 0.3, duration: 80, yoyo: true, repeat: 2 });
+    if (this.hp === 0) {
+      this.isDefeated = true;
+      this.setVelocity(0, 0);
+      this.setTint(0x555b6d);
+      this.scene.endGame(this === this.scene.player ? 'NPC WINS' : 'PLAYER WINS');
+    }
+  }
+
+  createProjectile(target, projectileColor) {
+    const projectile = this.scene.projectiles.create(this.x, this.y, 'projectile');
+    projectile.setTint(projectileColor);
+    projectile.setCircle(12);
+    projectile.setData('owner', this);
+    projectile.setData('damage', DAMAGE);
+    projectile.body.setAllowGravity(false);
+    projectile.body.setVelocity(
+      (target.x - this.x) * 2.5,
+      (target.y - this.y) * 2.5,
+    );
+    this.attackReadyAt = this.scene.time.now + ATTACK_COOLDOWN;
+    this.scene.time.delayedCall(2200, () => {
+      if (projectile.active) projectile.destroy();
+    });
+    return projectile;
+  }
+}
+
+class Player extends Character {
+  constructor(scene, x, y) {
+    super(scene, x, y, PLAYER_COLOR, 'PLAYER');
+    this.speed = 250;
+  }
+
+  update(cursors, keys) {
+    const x = (cursors.left.isDown || keys.a.isDown ? -1 : 0) + (cursors.right.isDown || keys.d.isDown ? 1 : 0);
+    const y = (cursors.up.isDown || keys.w.isDown ? -1 : 0) + (cursors.down.isDown || keys.s.isDown ? 1 : 0);
+    this.move(x, y);
+  }
+}
+
+class NPC extends Character {
+  constructor(scene, x, y) {
+    super(scene, x, y, NPC_COLOR, 'NPC');
+    this.speed = 145;
+    this.aiDecisionAt = 0;
+  }
+
+  update(target) {
+    const distance = Phaser.Math.Distance.Between(this.x, this.y, target.x, target.y);
+    const direction = new Phaser.Math.Vector2(target.x - this.x, target.y - this.y);
+    if (distance > 245) {
+      this.move(direction.x, direction.y);
+    } else if (distance < 155) {
+      this.move(-direction.x, -direction.y);
+    } else {
+      this.setVelocity(0, 0);
+    }
+
+    if (this.canAttack(this.scene.time.now) && distance < 520) {
+      this.createProjectile(target, NPC_COLOR);
+    }
+  }
+}
+
+class FightScene extends Phaser.Scene {
+  constructor() { super('FightScene'); }
+
+  create() {
+    this.gameOver = false;
+    this.drawArena();
+    this.createTextures();
+    this.player = new Player(this, 210, 360);
+    this.npc = new NPC(this, 790, 360);
+    this.projectiles = this.physics.add.group({ classType: Phaser.Physics.Arcade.Image, runChildUpdate: false });
+    this.walls = this.physics.add.staticGroup();
+    this.createWalls();
+    this.physics.add.collider(this.player, this.npc);
+    this.physics.add.collider(this.player, this.walls);
+    this.physics.add.collider(this.npc, this.walls);
+    this.physics.add.collider(this.projectiles, this.walls, this.destroyProjectile, null, this);
+    this.physics.add.overlap(this.projectiles, this.player, this.hitCharacter, this.canHit, this);
+    this.physics.add.overlap(this.projectiles, this.npc, this.hitCharacter, this.canHit, this);
+
+    this.cursors = this.input.keyboard.createCursorKeys();
+    this.keys = this.input.keyboard.addKeys('W,A,S,D');
+    this.spaceKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
+    this.spaceKey.on('down', () => this.playerAttack());
+    this.createHud();
+  }
+
+  createTextures() {
+    const graphics = this.make.graphics({ add: false });
+    graphics.fillStyle(0xffffff).fillRect(0, 0, 64, 64).generateTexture('character', 64, 64);
+    graphics.clear().fillStyle(0xffffff).fillCircle(12, 12, 12).generateTexture('projectile', 24, 24);
+    graphics.destroy();
+  }
+
+  drawArena() {
+    this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0x121a2c);
+    this.add.rectangle(WIDTH / 2, 72, WIDTH, 144, 0x1c2b48);
+    this.add.text(WIDTH / 2, 26, 'GAME EXPLORER', { fontFamily: 'Arial', fontSize: '30px', color: '#f5f8ff', fontStyle: 'bold' }).setOrigin(0.5);
+    this.add.text(WIDTH / 2, 69, 'Fight to zero HP', { fontFamily: 'Arial', fontSize: '16px', color: '#aabbd6' }).setOrigin(0.5);
+    this.add.rectangle(WIDTH / 2, HEIGHT - 18, WIDTH - 70, 36, 0x263652);
+    this.add.rectangle(WIDTH / 2, 112, WIDTH - 70, 4, 0x576f98);
+    this.add.text(WIDTH / 2, HEIGHT - 18, 'ARROW KEYS / W A S D  ·  SPACE: FIRE RED BALL', { fontFamily: 'Arial', fontSize: '14px', color: '#d9e4f7' }).setOrigin(0.5);
+  }
+
+  createWalls() {
+    const wallColor = 0x576f98;
+    for (const [x, y, width, height] of [[WIDTH / 2, ARENA.top, WIDTH - 70, 10], [WIDTH / 2, ARENA.bottom, WIDTH - 70, 10], [ARENA.left, (ARENA.top + ARENA.bottom) / 2, 10, ARENA.bottom - ARENA.top], [ARENA.right, (ARENA.top + ARENA.bottom) / 2, 10, ARENA.bottom - ARENA.top]]) {
+      const wall = this.add.rectangle(x, y, width, height, wallColor).setVisible(false);
+      this.walls.add(wall);
+    }
+  }
+
+  createHud() {
+    this.playerLabel = this.add.text(55, 126, 'PLAYER  100 / 100', { fontFamily: 'Arial', fontSize: '18px', color: '#ff8787', fontStyle: 'bold' });
+    this.npcLabel = this.add.text(WIDTH - 55, 126, 'NPC  100 / 100', { fontFamily: 'Arial', fontSize: '18px', color: '#74b4ff', fontStyle: 'bold' }).setOrigin(1, 0);
+    this.playerBar = this.add.rectangle(55, 153, 290, 12, PLAYER_COLOR).setOrigin(0, 0.5);
+    this.npcBar = this.add.rectangle(WIDTH - 55, 153, 290, 12, NPC_COLOR).setOrigin(1, 0.5);
+    this.cooldownLabel = this.add.text(WIDTH / 2, 137, 'READY', { fontFamily: 'Arial', fontSize: '14px', color: '#bfe8ca', fontStyle: 'bold' }).setOrigin(0.5);
+  }
+
+  updateHud() {
+    if (!this.player || !this.npc) return;
+    this.playerLabel.setText(`PLAYER  ${this.player.hp} / ${this.player.maxHp}`);
+    this.npcLabel.setText(`NPC  ${this.npc.hp} / ${this.npc.maxHp}`);
+    this.playerBar.setScale(this.player.hp / this.player.maxHp, 1);
+    this.npcBar.setScale(this.npc.hp / this.npc.maxHp, 1);
+  }
+
+  playerAttack() {
+    if (!this.gameOver && this.player.canAttack(this.time.now)) this.player.createProjectile(this.npc, PLAYER_COLOR);
+  }
+
+  canHit(projectile, character) {
+    return projectile.active && projectile.getData('owner') !== character && !character.isDefeated;
+  }
+
+  hitCharacter(projectile, character) {
+    if (!projectile.active) return;
+    character.takeDamage(projectile.getData('damage'));
+    projectile.destroy();
+  }
+
+  destroyProjectile(projectile) { projectile.destroy(); }
+
+  endGame(message) {
+    if (this.gameOver) return;
+    this.gameOver = true;
+    this.player.setVelocity(0, 0);
+    this.npc.setVelocity(0, 0);
+    this.physics.pause();
+    const panel = this.add.rectangle(WIDTH / 2, HEIGHT / 2, 440, 230, 0x0c1220, 0.96).setStrokeStyle(3, 0x7187ad);
+    this.add.text(WIDTH / 2, HEIGHT / 2 - 65, 'GAME OVER', { fontFamily: 'Arial', fontSize: '38px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
+    this.add.text(WIDTH / 2, HEIGHT / 2 - 15, message, { fontFamily: 'Arial', fontSize: '22px', color: message === 'PLAYER WINS' ? '#ff8e8e' : '#78b8ff', fontStyle: 'bold' }).setOrigin(0.5);
+    const restart = this.add.text(WIDTH / 2, HEIGHT / 2 + 60, 'RESTART', { fontFamily: 'Arial', fontSize: '20px', color: '#172238', backgroundColor: '#f5f8ff', padding: { left: 28, right: 28, top: 12, bottom: 12 } }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+    restart.on('pointerdown', () => this.scene.restart());
+    restart.on('pointerover', () => restart.setStyle({ backgroundColor: '#a9c9ff' }));
+    restart.on('pointerout', () => restart.setStyle({ backgroundColor: '#f5f8ff' }));
+    void panel;
+  }
+
+  update() {
+    if (this.gameOver) return;
+    this.player.update(this.cursors, this.keys);
+    this.npc.update(this.player);
+    const remaining = Math.max(0, this.player.attackReadyAt - this.time.now);
+    this.cooldownLabel.setText(remaining ? `FIRE: ${(remaining / 1000).toFixed(1)}s` : 'READY').setColor(remaining ? '#ffd27d' : '#bfe8ca');
+  }
+}
+
+new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'game-container',
+  width: WIDTH,
+  height: HEIGHT,
+  backgroundColor: '#121a2c',
+  physics: { default: 'arcade', arcade: { gravity: { y: 0 }, debug: false } },
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  scene: [FightScene],
+});
+
+const loadingScreen = document.querySelector('#loading-screen');
+if (loadingScreen) loadingScreen.remove();

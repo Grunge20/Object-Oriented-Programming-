@@ -1,0 +1,45 @@
+# Evaluator Agent Evaluation
+
+## 2026-12-03
+
+### Scope and method
+
+Inspected `DevelopmentDoc.md`, `DeveloperAgent.log`, `index.html`, `styles.css`, and `game.js`. Performed read-only symbol/source checks and ran `git diff --check`; it passed. Node.js, Deno, and Bun are not installed in the environment, and no browser interaction was available, so Phaser startup, input handling, physics behavior, and visual rendering could not be executed here.
+
+### Developer intention versus implementation
+
+The DeveloperAgent.log accurately describes the main implementation: a Phaser browser game, a reusable `Character` superclass with `Player` and `NPC` subclasses, keyboard movement, player and NPC projectiles, 100 HP, a 5-second attack cooldown, Arcade Physics walls/character collision, HP UI, and a clickable game-over restart flow. The source contains corresponding constants, classes, methods, colliders/overlaps, and UI handlers. The log does not claim that browser execution was successfully verified; it explicitly records the missing Node.js runtime and failed local-server smoke test.
+
+### Requirement evaluation
+
+| Requirement | Result | Concrete finding |
+|---|---|---|
+| Create a fighting game where the user fights an NPC | PASS (static) | `FightScene` creates a player and NPC and runs the fight loop. |
+| Both player and NPC have 100 HP | PASS (static) | `Character` initializes `maxHp` and `hp` to `100`; both subclasses inherit it. |
+| Create a fighting stage | PASS (static) | `drawArena()` creates the arena, header, floor/instructions, and `createWalls()` creates boundary walls. |
+| Player movement with arrow keys | PASS (static) | `createCursorKeys()` is used and `Player.update()` reads left/right/up/down. |
+| Player movement with W/A/S/D | PASS (static) | `addKeys('W,A,S,D')` is used and `Player.update()` reads `keys.w/a/s/d`. |
+| Space fires a red ball | PASS (static) | Space invokes `playerAttack()`; it creates a projectile tinted `PLAYER_COLOR` (`0xf04444`). The player is a tinted square texture and the projectile is circular. |
+| Player is a red square and NPC is a blue square | PASS (static) | Both use the generated 64x64 square texture; `PLAYER_COLOR` is red and `NPC_COLOR` is blue, applied with `setTint()`. Defeated characters are intentionally recolored gray. |
+| A ball deals 10 HP damage | PASS (static) | `DAMAGE` is `10`, stored on every projectile, and `hitCharacter()` passes it to `takeDamage()`. |
+| Attack cooldown is 5 seconds | PASS (static) | `ATTACK_COOLDOWN` is `5000`; `canAttack()` checks `attackReadyAt`, and projectile creation advances the timer. The cooldown is shared by each character independently. |
+| Game ends when either HP reaches zero | PASS (static) | `takeDamage()` clamps HP to zero, marks the character defeated, and calls `endGame()` for either player or NPC. |
+| Game-over state produces a RESTART option | PASS (static) | `endGame()` pauses physics, displays GAME OVER and a clickable `RESTART` text, and restarts the scene on pointer down. |
+| Generic class inherited by NPC and playable character | PASS (static) | `Player extends Character` and `NPC extends Character`; shared movement, HP, attack cooldown, projectile, and damage behavior is in `Character`. |
+| Characters cannot pass through other characters or objects | PASS (static, limited interpretation) | Player/NPC collision is registered, and both characters collide with static arena walls; world-boundary collision is also enabled. Projectiles use overlap for hit detection, which is appropriate for attacks rather than a solid character obstacle. No collision is implemented with arbitrary future objects beyond the defined walls. |
+| NPC can do the player's non-keyboard actions | PASS (static) | NPC moves through AI and fires through the inherited projectile method; it is not controlled by keyboard input. |
+| NPC has a recolored special move and attacks the user | PASS (static) | NPC fires the inherited projectile tinted `NPC_COLOR` and targets the player when within 520 pixels, subject to its cooldown. |
+| Player can attack NPC and move around the stage | PASS (static) | Space attack targets `this.npc`; keyboard movement is applied every update and constrained by walls/world bounds. |
+| Use Phaser | PASS (static) | `index.html` loads Phaser 3.90.0 from jsDelivr and `game.js` uses Phaser Scene, Arcade Physics, input, groups, and textures. |
+| Separate agent logs/process requirement | PASS | `DeveloperAgent.log` exists and this evaluation is recorded in `EvaluatorAgent.log`. A TesterAgent log is not present in the current files, so the repository-level three-agent validation process is incomplete if a TesterAgent log was expected as part of this delivery. |
+
+### Gaps and risks
+
+- Runtime behavior is not proven in this environment. A browser smoke test is still required to confirm CDN loading, Phaser API compatibility, keyboard input, collision response, projectile hits, cooldown timing, game-over rendering, and restart behavior.
+- The app depends on internet access at page load because Phaser is loaded from jsDelivr. This is consistent with the implementation note but means opening the game offline will fail unless Phaser is vendored locally.
+- The developer log says “projectile collision” in its summary, while the code uses projectile-wall collision and projectile-character overlap. This is not a functional defect for attack hit detection, but the wording should be understood as overlap-based character hits.
+- The NPC attacks automatically whenever in range, but its projectile velocity is calculated directly from target deltas rather than normalized. This affects projectile speed by distance; it does not violate the stated requirements.
+
+### Overall verdict
+
+PASS on static implementation coverage. The developer's stated intention matches the actual code for the game requirements, with no concrete missing core mechanic found. FINAL integration/runtime verification remains pending because the environment lacks a JavaScript runtime and browser smoke-test capability. The separate TesterAgent deliverable is absent from the inspected files and should be produced if required by the DevelopmentDoc's process-validation section.

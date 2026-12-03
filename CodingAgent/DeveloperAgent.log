@@ -1,0 +1,22 @@
+# Developer Agent Process Log
+
+## 2026-12-03
+
+- Read `DevelopmentDoc.md` and confirmed the required deliverable is a Phaser fighting game with 100 HP characters, movement, attacks, NPC AI, collision, a five-second attack cooldown, and a restartable game-over state.
+- Created a self-contained browser app in `CodingAgent/index.html`, `CodingAgent/styles.css`, and `CodingAgent/game.js`. Phaser 3.90.0 is loaded from jsDelivr so no package installation or build step is required.
+- Implemented a reusable `Character` base class. `Player` and `NPC` inherit from it and share HP, movement helpers, cooldown handling, projectile creation, and damage behavior.
+- Used Arcade Physics for world-boundary and wall collision, player/NPC collision, and projectile overlap. Projectiles are removed on wall impact or after a short lifetime.
+- Added keyboard controls (arrows and W/A/S/D), space-bar player attacks, an NPC that approaches/retreats and fires its blue special projectile, HP bars, cooldown status, and a game-over overlay with a clickable RESTART action.
+- Kept the app dependency-light and runnable by opening `index.html` through a local static server. The CDN dependency requires network access when the page is first loaded.
+
+## Verification
+
+- Confirmed all expected source files exist under `CodingAgent`.
+- Attempted JavaScript syntax validation with Node.js (`node --check game.js`), but Node.js is not installed in the execution environment.
+- Performed a static requirement review against `DevelopmentDoc.md`; browser interaction should be smoke-tested by serving `CodingAgent` over HTTP because Phaser is loaded in the browser.
+- Attempted a local Python HTTP smoke server; the environment denied binding to a local port, so browser loading could not be exercised here.
+
+## Startup follow-up
+
+- Changed `index.html` to load Phaser asynchronously so the page immediately displays a loading state instead of appearing frozen while the CDN responds.
+- Added a visible CDN failure message and removed the loading panel once Phaser starts the game.
