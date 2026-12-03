@@ -77,8 +77,8 @@ class Player extends Character {
   }
 
   update(cursors, keys) {
-    const x = (cursors.left.isDown || keys.a.isDown ? -1 : 0) + (cursors.right.isDown || keys.d.isDown ? 1 : 0);
-    const y = (cursors.up.isDown || keys.w.isDown ? -1 : 0) + (cursors.down.isDown || keys.s.isDown ? 1 : 0);
+    const x = (cursors.left.isDown || keys.left.isDown ? -1 : 0) + (cursors.right.isDown || keys.right.isDown ? 1 : 0);
+    const y = (cursors.up.isDown || keys.up.isDown ? -1 : 0) + (cursors.down.isDown || keys.down.isDown ? 1 : 0);
     this.move(x, y);
   }
 }
@@ -127,7 +127,7 @@ class FightScene extends Phaser.Scene {
     this.physics.add.overlap(this.projectiles, this.npc, this.hitCharacter, this.canHit, this);
 
     this.cursors = this.input.keyboard.createCursorKeys();
-    this.keys = this.input.keyboard.addKeys('W,A,S,D');
+    this.keys = this.input.keyboard.addKeys({ up: 'W', left: 'A', down: 'S', right: 'D' });
     this.spaceKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
     this.spaceKey.on('down', () => this.playerAttack());
     this.createHud();
@@ -178,12 +178,17 @@ class FightScene extends Phaser.Scene {
     if (!this.gameOver && this.player.canAttack(this.time.now)) this.player.createProjectile(this.npc, PLAYER_COLOR);
   }
 
-  canHit(projectile, character) {
-    return projectile.active && projectile.getData('owner') !== character && !character.isDefeated;
+  canHit(firstObject, secondObject) {
+    const projectile = firstObject.getData('damage') !== undefined ? firstObject : secondObject;
+    const character = projectile === firstObject ? secondObject : firstObject;
+    return projectile.active && typeof character.takeDamage === 'function'
+      && projectile.getData('owner') !== character && !character.isDefeated;
   }
 
-  hitCharacter(projectile, character) {
-    if (!projectile.active) return;
+  hitCharacter(firstObject, secondObject) {
+    const projectile = firstObject.getData('damage') !== undefined ? firstObject : secondObject;
+    const character = projectile === firstObject ? secondObject : firstObject;
+    if (!projectile.active || typeof character.takeDamage !== 'function') return;
     character.takeDamage(projectile.getData('damage'));
     projectile.destroy();
   }

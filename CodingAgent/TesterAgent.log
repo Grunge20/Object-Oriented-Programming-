@@ -17,3 +17,9 @@ Runtime/dependency limitations:
 - A CDN reachability check for Phaser could not resolve `cdn.jsdelivr.net` (curl exit 6, HTTP status 000). The game depends on that online CDN script when loaded in a browser.
 
 Implementation was not modified by the Tester Agent; this file is the only test artifact added.
+
+## Runtime bug follow-up
+
+- A browser console report identified that the original WASD mapping returned key properties that did not match the lowercase properties read by `Player.update()`.
+- Fixed `game.js` to use an explicit `{ up, left, down, right }` Phaser key mapping and matching properties. Refresh the game and confirm movement in the browser.
+- A second browser report identified that Phaser could invoke projectile overlap callbacks with either object order. Updated `canHit()` and `hitCharacter()` to identify objects by projectile damage data and safely require a `takeDamage()` character before applying damage.
