@@ -14,7 +14,7 @@ Create a generic class which the NPC and playable character inherit from.
 
 ### NPC Functionalities
 - NPC can do everything the player can except be controlled by the keyboard. 
--NPC can use his own special move which is a recolor of the player's move but his own color. 
+-NPC can use his own special move which is a recolor of the player's move but his own color.
 -NPC should be attacking the user 
 
 ### Player Functionalities
