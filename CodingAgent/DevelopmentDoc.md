@@ -1,33 +1,25 @@
 # Game Explorer
 
 ## Purpose
-Create a fighting game, where the user fights an NPC, both player and NPC should have 100 HP, and they both can't be 
+Create a fighting game, where the user fights an NPC, both player and NPC should have 100 HP. Create a fighting stage for the user and NPC to fight in. The player can move by using the arrow keys or the keys W,A,S,D. The player can press space to shoot out a ball of red. The player itself is a red square and the NPC himself is a blue square. The ball of red deals damage for 10 HP, and has a cooldown of 5 seconds. The game itself ends and produces an RESTART screen with the option to restart ONCE the NPC or the user's HP goes down to zero. 
 
 ## Design
 Use phaser for the development https://phaser.io/oss/examples/v4.1.0/games
 
 Create a generic class which the NPC and playable character inherit from.
 
-## Item requirement
-- Items can be found in the world and be picked up by the player (only). NPCs cannot pick up items
-- Items can be exchanged between NPC and player
-
-### World Requirement
-- Open world with some obstacles (e.g. buildings, tree, benches) 
-- Available items for pick-up
 
 ### Character Functionalities
 - All characters should not be able to pass through other characters or objects
 
 ### NPC Functionalities
 - NPC can do everything the player can except be controlled by the keyboard. 
-- Interact with other NPCs in dialogue, but not exchange items
+-NPC can use his own special move which is a recolor of the player's move but his own color. 
+-NPC should be attacking the user 
 
 ### Player Functionalities
-The player should be able to chat with other NPCS and collect items. 
-
-
-
+The player should be able to attack the NPC and try to deal damage to him 
+The player should be able to move around the fighting stage
 
 
 ## 3 agents
