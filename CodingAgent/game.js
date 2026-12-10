@@ -9,8 +9,8 @@ const DAMAGE = 10;
 const ATTACK_COOLDOWN = 5000;
 
 class Character extends Phaser.Physics.Arcade.Sprite {
-  constructor(scene, x, y, color, name) {
-    super(scene, x, y, 'character');
+  constructor(scene, x, y, color, name, textureKey) {
+    super(scene, x, y, textureKey);
     this.characterColor = color;
     this.characterName = name;
     this.maxHp = 100;
@@ -21,11 +21,11 @@ class Character extends Phaser.Physics.Arcade.Sprite {
 
     scene.add.existing(this);
     scene.physics.add.existing(this);
-    this.setTint(color);
     this.setCollideWorldBounds(true);
     this.setBounce(0);
-    this.body.setSize(48, 48);
-    this.body.setOffset(8, 8);
+    this.setDisplaySize(76, 76);
+    this.body.setSize(52, 62);
+    this.body.setOffset(38, 28);
   }
 
   move(directionX, directionY) {
@@ -51,12 +51,12 @@ class Character extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
-  createProjectile(target, projectileColor) {
+  createProjectile(target, projectileColor, damage = DAMAGE) {
     const projectile = this.scene.projectiles.create(this.x, this.y, 'projectile');
     projectile.setTint(projectileColor);
     projectile.setCircle(12);
     projectile.setData('owner', this);
-    projectile.setData('damage', DAMAGE);
+    projectile.setData('damage', damage);
     projectile.body.setAllowGravity(false);
     projectile.body.setVelocity(
       (target.x - this.x) * 2.5,
@@ -72,7 +72,7 @@ class Character extends Phaser.Physics.Arcade.Sprite {
 
 class Player extends Character {
   constructor(scene, x, y) {
-    super(scene, x, y, PLAYER_COLOR, 'PLAYER');
+    super(scene, x, y, PLAYER_COLOR, 'PLAYER', 'potato-player');
     this.speed = 250;
   }
 
@@ -85,9 +85,32 @@ class Player extends Character {
 
 class NPC extends Character {
   constructor(scene, x, y) {
-    super(scene, x, y, NPC_COLOR, 'NPC');
+    super(scene, x, y, NPC_COLOR, 'NPC', 'ogre-npc');
     this.speed = 145;
-    this.aiDecisionAt = 0;
+    this.nextSprayAt = 0;
+  }
+
+  fireSpray(target) {
+    const centerAngle = Phaser.Math.Angle.Between(this.x, this.y, target.x, target.y);
+    const sprayAngles = [-0.62, -0.31, 0, 0.31, 0.62];
+    const speed = 330;
+
+    for (const offset of sprayAngles) {
+      const projectile = this.scene.projectiles.create(this.x, this.y, 'projectile');
+      projectile.setTint(NPC_COLOR);
+      projectile.setCircle(12);
+      projectile.setData('owner', this);
+      projectile.setData('damage', 1);
+      projectile.body.setAllowGravity(false);
+      this.scene.physics.velocityFromAngle(
+        Phaser.Math.RadToDeg(centerAngle + offset),
+        speed,
+        projectile.body.velocity,
+      );
+      this.scene.time.delayedCall(2200, () => {
+        if (projectile.active) projectile.destroy();
+      });
+    }
   }
 
   update(target) {
@@ -101,14 +124,22 @@ class NPC extends Character {
       this.setVelocity(0, 0);
     }
 
-    if (this.canAttack(this.scene.time.now) && distance < 520) {
-      this.createProjectile(target, NPC_COLOR);
+    // This is a firing rate, not an attack cooldown: every spray is a special
+    // attack made of non-tracking projectiles with different directions.
+    if (!this.isDefeated && distance < 520 && this.scene.time.now >= this.nextSprayAt) {
+      this.fireSpray(target);
+      this.nextSprayAt = this.scene.time.now + 550;
     }
   }
 }
 
 class FightScene extends Phaser.Scene {
   constructor() { super('FightScene'); }
+
+  preload() {
+    this.load.image('potato-player', 'assets/potato-player.png');
+    this.load.image('ogre-npc', 'assets/ogre-npc.png');
+  }
 
   create() {
     this.gameOver = false;
@@ -131,6 +162,8 @@ class FightScene extends Phaser.Scene {
     this.spaceKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
     this.spaceKey.on('down', () => this.playerAttack());
     this.createHud();
+    const loadingScreen = document.querySelector('#loading-screen');
+    if (loadingScreen) loadingScreen.remove();
   }
 
   createTextures() {
@@ -230,6 +263,3 @@ new Phaser.Game({
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: [FightScene],
 });
-
-const loadingScreen = document.querySelector('#loading-screen');
-if (loadingScreen) loadingScreen.remove();

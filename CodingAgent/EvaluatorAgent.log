@@ -69,3 +69,72 @@ The developer intent still matches the implementation. The previously reported r
 PASS — static requirement coverage and developer-intent alignment.
 
 Runtime behavior is still not independently verified in this environment: Node.js and browser executables are unavailable, and the TesterAgent reports that the Phaser CDN could not be reached from its environment. A browser smoke test with network access is still required to confirm actual rendering, keyboard focus/input, physics collisions, projectile damage, cooldown timing, game-over behavior, and restart behavior. The external CDN remains a runtime dependency; offline loading will fail unless Phaser is vendored locally.
+
+## 2026-12-10 Evaluator Audit — Current Development Doc
+
+### Scope and method
+
+- Inspected `DevelopmentDoc.md`, `DeveloperAgent.log`, `game.js`, `index.html`, `styles.css`, and both files in `assets/`.
+- Compared the latest Developer Agent entry with the actual source rather than relying on the log alone.
+- No source files, HTML, CSS, JavaScript, or image assets were modified by this evaluation. Only this log was appended.
+
+### Developer intent versus implementation
+
+The latest `DeveloperAgent.log` entry accurately describes the current source. `game.js` loads `potato-player.png` and `ogre-npc.png`, instantiates `Player` and `NPC` with those textures, implements a five-projectile NPC spray, assigns NPC projectiles one damage, and uses fixed velocity directions after launch. The earlier log entry describing a blue single-projectile NPC attack and a shared five-second cooldown is stale, but the later development-update entry correctly records the replacement behavior.
+
+### Requirement evaluation
+
+#### Purpose — PASS
+
+- Fighting game where the player fights an NPC: PASS. `FightScene` creates both characters and runs the encounter.
+- Both player and NPC have 100 HP: PASS. `Character` initializes `maxHp` and `hp` to `100` for both subclasses.
+- Fighting stage exists: PASS. `drawArena()` creates the stage, HUD, boundaries, and instructions.
+- Arrow-key movement: PASS. `createCursorKeys()` is used and `Player.update()` reads all four cursor keys.
+- W/A/S/D movement: PASS. Explicit `up`, `left`, `down`, and `right` mappings are created and read by `Player.update()`.
+- Space fires a red ball: PASS. Space triggers `playerAttack()`, which creates a projectile tinted `PLAYER_COLOR` (`0xf04444`).
+- Player is a uniquely generated potato sprite: PASS. `preload()` loads `assets/potato-player.png`, and `Player` uses the `potato-player` texture. The asset exists as a 1254x1254 RGBA PNG and is visibly potato-themed.
+- NPC is a uniquely generated ogre sprite: PASS. `preload()` loads `assets/ogre-npc.png`, and `NPC` uses the `ogre-npc` texture. The asset exists as a 1254x1254 RGBA PNG and is visibly ogre-themed.
+- Player ball deals 10 HP damage: PASS. The inherited default damage is `DAMAGE = 10`; `playerAttack()` calls `createProjectile()` without overriding it.
+- Player ball has a five-second cooldown: PASS. `createProjectile()` sets `attackReadyAt` to `scene.time.now + ATTACK_COOLDOWN`, where `ATTACK_COOLDOWN = 5000`, and `canAttack()` enforces it.
+- Game ends at zero HP: PASS. `takeDamage()` clamps HP to zero and calls `endGame()` when HP reaches zero.
+- Game-over screen includes restart option: PASS. `endGame()` pauses physics and creates an interactive `RESTART` control that restarts the scene.
+
+#### Design — PASS
+
+- Phaser is used: PASS. `index.html` loads Phaser 3.90.0 from the jsDelivr CDN and `game.js` creates a `Phaser.Game`.
+- Generic class inherited by NPC and playable character: PASS. `Player extends Character` and `NPC extends Character`; `Character` extends `Phaser.Physics.Arcade.Sprite` and provides shared HP, movement, projectile, and damage behavior.
+
+#### Character Functionalities — PASS
+
+- Characters cannot pass through other characters or objects: PASS. Arcade colliders are registered between player/NPC and between each character and arena walls; both characters also use world bounds. Projectile-wall collision is separately registered.
+
+#### NPC Functionalities — PASS
+
+- NPC can act in the fight without keyboard control: PASS. `NPC.update(target)` independently approaches or retreats from the player and fires based on distance/time.
+- NPC has distinct differences that make it stronger: PASS. It has autonomous AI, a five-projectile spray, no player-style attack cooldown, and five simultaneous projectiles per special attack. Its movement speed is lower than the player’s, so the strength distinction is primarily its attack pattern and firing availability.
+- NPC has its own recolored special move: PASS. `fireSpray()` creates projectiles using `NPC_COLOR` (`0x3986e8`), distinct from the player’s red projectile.
+- NPC attacks the user: PASS. NPC projectile ownership is set to the NPC, overlap with the player is registered, and `canHit()` permits damage only to the opposing character.
+- NPC deals exactly 1 damage per special projectile: PASS. Every spray projectile receives `setData('damage', 1)` and `hitCharacter()` applies that stored value.
+- NPC has no special-ability cooldown: PASS. NPC does not call `canAttack()` or use `attackReadyAt`; its `nextSprayAt` is a firing-rate interval to prevent one spray on every animation frame, not a five-second attack cooldown.
+- NPC special ability does not track the player: PASS. Each projectile receives a velocity once from `centerAngle + offset`; there is no later target correction or homing logic.
+- NPC special ability is a spray pattern: PASS. `sprayAngles` contains five offsets `[-0.62, -0.31, 0, 0.31, 0.62]`, producing five projectiles per spray.
+- Spray directions are differentiated: PASS. The five nonzero angular offsets generate distinct fixed directions around the player-facing center angle.
+
+#### Player Functionalities — PASS
+
+- Player can attack the NPC: PASS. Space invokes `playerAttack()`, creates a red projectile aimed at the NPC, and collision handling applies damage to the NPC.
+- Player can move around the fighting stage: PASS. Arrow keys and W/A/S/D are translated into normalized velocity, with world-bound and wall colliders constraining movement.
+
+#### Agent and validation requirements — PASS / LIMITATION
+
+- Three-agent roles and logs are represented: PASS based on the repository state. `DeveloperAgent.log`, `EvaluatorAgent.log`, and `TesterAgent.log` exist, and the Developer/Tester logs describe their respective work.
+- Human-in-the-loop evaluation log: PASS. This audit is appended here with requirement-by-requirement results.
+- Static source consistency: PASS. Asset paths match the files on disk, sprite keys match the constructors, damage values match the requirements, and `git diff --check` passes.
+
+### Runtime limitation
+
+Browser execution was not available in this environment, and Node.js is not installed for JavaScript runtime/syntax execution. Therefore Phaser startup, CDN retrieval, image rendering in the browser, keyboard input, projectile trajectories, collision timing, and restart interaction remain unverified at runtime. The app also depends on network access to download Phaser from jsDelivr. Static inspection supports the PASS results above, but a browser smoke test should still be performed locally.
+
+### Overall verdict
+
+PASS. The latest Developer Agent intent matches the current implementation, and every original and newly added Development Doc requirement is represented in the code. The only limitation is the absence of browser/runtime verification, not a detected source-level requirement gap.

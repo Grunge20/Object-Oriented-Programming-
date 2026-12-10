@@ -34,3 +34,13 @@
 - Confirmed projectiles collide with walls, damage only their opposing character, and are removed after impact or timeout.
 - Confirmed zero HP pauses the game and displays a clickable RESTART screen.
 - No implementation gap remained, so no game source files were changed during this audit. Only this process log was appended.
+
+## 2026-12-10 Development update
+
+- Re-read the current `DevelopmentDoc.md` and implemented the Purpose, NPC Functionalities, and Player Functionalities additions that were missing from the source.
+- Added Phaser `preload()` asset loading for `assets/potato-player.png` and `assets/ogre-npc.png`; `Player` and `NPC` now inherit from `Character` while using their required generated sprites.
+- Preserved the existing asynchronous startup screen and now remove it after the Phaser scene has loaded the image assets and created the game.
+- Added the NPC special attack as a five-projectile spray with distinct fixed directions. The projectiles do not home or track after launch, each deals exactly 1 damage, and the NPC has no attack cooldown; a firing interval only prevents spawning an unlimited number of projectiles every animation frame.
+- Preserved player red projectile damage (10), player five-second cooldown, WASD/arrow movement, defensive collision-order detection, wall and character collisions, game-over, and restart behavior.
+- Updated character physics bodies for the larger sprite art and retained the generic `Character` inheritance structure.
+- Feasible static verification was run after editing: file checks, `git diff --check`, and source assertions for preload, sprite keys, spray directions, NPC damage, and preserved player behavior.
