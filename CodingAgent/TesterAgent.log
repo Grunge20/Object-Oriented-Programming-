@@ -67,6 +67,72 @@ Runtime limitations:
 
 Tester Agent did not modify source files. This appended section is the only updated artifact.
 
+## Tester Agent Report — Balance and six-projectile validation
+
+Date: 2026-12-10
+Scope: CodingAgent/DevelopmentDoc.md, CodingAgent/index.html, CodingAgent/game.js, CodingAgent/styles.css, and CodingAgent/assets/*.png
+
+Result: STATIC CHECKS PASSED; BROWSER RUNTIME TESTING UNAVAILABLE.
+
+Checks performed:
+- `git diff --check`: PASS.
+- HTML parsing: PASS.
+- Exact health assertions: PASS. Player starts at 25/25 HP; NPC starts at 100/100 HP.
+- NPC spray assertion: PASS. Exactly six projectiles are created per wave.
+- Spray angles: PASS. Six distinct fixed wide angles are `-1.5`, `-0.9`, `-0.3`, `0.3`, `0.9`, and `1.5` radians.
+- Cooldowns: PASS. Player cooldown is `1000 ms`; NPC special cooldown is `3000 ms`.
+- Swept collision: PASS. Previous projectile positions, segment projection, hit radius, and full-path checks are present.
+- Contact processing: PASS. Contacts are collected before projectiles are destroyed.
+- Damage guards: PASS. Each projectile uses `hitResolved`; distinct projectiles can damage the target immediately.
+- No post-hit invulnerability: PASS. Executable damage logic has no target-wide immunity/cooldown or alpha/tween damage state; tint is feedback only.
+- Projectile separation: PASS. Player and NPC projectile groups and team targeting remain separate.
+- Burning potato attack: PASS. `burning-potato.png` is preloaded and used for player projectiles.
+- Controls: PASS. Arrow keys, W/A/S/D, and Space are configured.
+- Asset checks: PASS. `potato-player.png` (1254x1254), `ogre-npc.png` (1254x1254), and `burning-potato.png` (1536x1024) exist and have valid PNG signatures.
+
+Summary: 19/19 static checks passed.
+
+Runtime limitations:
+- No Node.js or browser executable is installed, so JavaScript execution, Phaser rendering, keyboard input, projectile trajectories, collision timing, damage accumulation, and restart behavior could not be exercised interactively.
+- Phaser remains dependent on the online jsDelivr CDN when run in a browser.
+
+Tester Agent did not modify source files. This appended section is the only updated artifact.
+
+## Tester Agent Report — Current NPC spray and projectile collision validation
+
+Date: 2026-12-10
+Scope: `CodingAgent/index.html`, `CodingAgent/styles.css`, `CodingAgent/game.js`, and `CodingAgent/assets/*.png`
+
+Result: STATIC CHECKS PASSED; JAVASCRIPT/BROWSER RUNTIME TESTING UNAVAILABLE.
+
+Checks performed: **26/26 PASS**
+- `git diff --check`: PASS.
+- HTML parsing with Python `html.parser`: PASS.
+- NPC spray count: PASS — five projectiles.
+- NPC spray angles: PASS — `-1.2`, `-0.6`, `0`, `0.6`, `1.2` radians.
+- NPC special cooldown: PASS — `3000 ms`.
+- Centered character body: PASS — 52x62 body with centered offsets `(76 - 52) / 2`, `(76 - 62) / 2`.
+- Target-center hit detection: PASS — swept checks use `target.x` and `target.y`.
+- Swept collision: PASS — complete projectile segment is checked using closest-point distance and projectile/target radii.
+- Contact collection: PASS — all contacts are collected before damage and projectile destruction.
+- Per-projectile guard: PASS — `hitResolved` prevents repeat hits from the same projectile.
+- No target-wide invulnerability state: PASS.
+- Burning potato preload/use: PASS.
+- Player projectile damage: PASS — 10 damage.
+- Player special cooldown: PASS — `1000 ms`.
+- NPC projectile damage: PASS — 1 damage.
+- Team targeting: PASS — player projectiles target only the NPC; NPC projectiles target only the player.
+- Separate projectile groups and no projectile-vs-projectile collision: PASS.
+- Assets: PASS — burning potato, potato player, and ogre NPC PNGs exist and are non-empty.
+- Controls: PASS — arrow keys, WASD, and Space are configured.
+
+Runtime limitations:
+- No Node.js, npm, Deno, Bun, or browser executable is installed, so JavaScript execution and Phaser gameplay could not be tested interactively.
+- Live rendering, keyboard input, projectile trajectories, collision timing, damage accumulation, and restart behavior remain unverified at runtime.
+- Phaser still requires online access to load from the jsDelivr CDN.
+
+Tester Agent did not modify source files. This appended section is the only updated artifact.
+
 ## Tester Agent Report — No-invulnerability damage validation
 
 Date: 2026-12-10

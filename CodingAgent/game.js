@@ -19,12 +19,12 @@ const NPC_PROJECTILE_LIFETIME = 9000;
 const NPC_SPECIAL_INTERVAL = 3000;
 
 class Character extends Phaser.Physics.Arcade.Sprite {
-  constructor(scene, x, y, color, name, textureKey) {
+  constructor(scene, x, y, color, name, textureKey, maxHp = 100) {
     super(scene, x, y, textureKey);
     this.characterColor = color;
     this.characterName = name;
-    this.maxHp = 100;
-    this.hp = 100;
+    this.maxHp = maxHp;
+    this.hp = maxHp;
     this.speed = 230;
     this.attackReadyAt = 0;
     this.isDefeated = false;
@@ -34,8 +34,10 @@ class Character extends Phaser.Physics.Arcade.Sprite {
     this.setCollideWorldBounds(true);
     this.setBounce(0);
     this.setDisplaySize(76, 76);
+    // Keep the collision body centered on the displayed sprite, rather than
+    // relying on offsets from the source image's native texture dimensions.
     this.body.setSize(52, 62);
-    this.body.setOffset(38, 28);
+    this.body.setOffset((76 - 52) / 2, (76 - 62) / 2);
   }
 
   move(directionX, directionY) {
@@ -100,7 +102,7 @@ class Character extends Phaser.Physics.Arcade.Sprite {
 
 class Player extends Character {
   constructor(scene, x, y) {
-    super(scene, x, y, PLAYER_COLOR, 'PLAYER', 'potato-player');
+    super(scene, x, y, PLAYER_COLOR, 'PLAYER', 'potato-player', 25);
     this.speed = 250;
   }
 
@@ -113,7 +115,7 @@ class Player extends Character {
 
 class NPC extends Character {
   constructor(scene, x, y) {
-    super(scene, x, y, NPC_COLOR, 'NPC', 'ogre-npc');
+    super(scene, x, y, NPC_COLOR, 'NPC', 'ogre-npc', 100);
     this.speed = 145;
     this.nextSprayAt = 0;
   }
@@ -122,7 +124,7 @@ class NPC extends Character {
     const centerAngle = Phaser.Math.Angle.Between(this.x, this.y, target.x, target.y);
     // A wide, readable fan of fixed, non-tracking directions. The larger
     // angular gaps give the player clear lanes to dodge through.
-    const sprayAngles = [-1.5, -1.125, -0.75, -0.375, 0, 0.375, 0.75, 1.125, 1.5];
+    const sprayAngles = [-1.5, -0.9, -0.3, 0.3, 0.9, 1.5];
     // Keep the spray threatening but slow enough that the player has time to
     // read the fixed directions and dodge it.
     const speed = NPC_PROJECTILE_SPEED;
@@ -232,7 +234,7 @@ class FightScene extends Phaser.Scene {
   }
 
   createHud() {
-    this.playerLabel = this.add.text(55, 126, 'PLAYER  100 / 100', { fontFamily: 'Arial', fontSize: '18px', color: '#ff8787', fontStyle: 'bold' });
+    this.playerLabel = this.add.text(55, 126, 'PLAYER  25 / 25', { fontFamily: 'Arial', fontSize: '18px', color: '#ff8787', fontStyle: 'bold' });
     this.npcLabel = this.add.text(WIDTH - 55, 126, 'NPC  100 / 100', { fontFamily: 'Arial', fontSize: '18px', color: '#74b4ff', fontStyle: 'bold' }).setOrigin(1, 0);
     this.playerBar = this.add.rectangle(55, 153, 290, 12, PLAYER_COLOR).setOrigin(0, 0.5);
     this.npcBar = this.add.rectangle(WIDTH - 55, 153, 290, 12, NPC_COLOR).setOrigin(1, 0.5);
@@ -276,14 +278,17 @@ class FightScene extends Phaser.Scene {
       const projectileRadius = Number.isFinite(projectile.body?.halfWidth)
         ? projectile.body.halfWidth
         : 12;
-      const targetRadius = Math.max(target.body.width, target.body.height) / 2 + 12;
+      // Use the visible sprite's world center. The physics body's center can
+      // include scaled texture offsets and is not the authoritative center of
+      // the 76x76 character shown to the player.
+      const targetRadius = Math.max(target.displayWidth, target.displayHeight) / 2 + 12;
       const hitRadius = projectileRadius + targetRadius;
       const previousX = projectile.getData('previousX');
       const previousY = projectile.getData('previousY');
       const startX = Number.isFinite(previousX) ? previousX : projectile.x;
       const startY = Number.isFinite(previousY) ? previousY : projectile.y;
-      const targetX = target.body.center.x;
-      const targetY = target.body.center.y;
+      const targetX = target.x;
+      const targetY = target.y;
       const segmentX = projectile.x - startX;
       const segmentY = projectile.y - startY;
       const segmentLengthSquared = segmentX * segmentX + segmentY * segmentY;

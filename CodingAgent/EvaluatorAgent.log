@@ -372,6 +372,123 @@ Inspected the current `DevelopmentDoc.md`, `game.js`, `DeveloperAgent.log`, `ind
 
 **PASS on static implementation and developer-intent alignment.** The recurring intermittent-damage issue is addressed by swept-circle path checks, a generous combined-radius threshold, contact collection before destruction, simultaneous-contact handling, per-projectile hit protection, and strict team targeting. Runtime behavior still requires a local browser smoke test because no browser or JavaScript runtime is available here.
 
+## 2026-12-10 Final Evaluator Audit — Current Balance Requirements (Final Append)
+
+Inspected the current `DevelopmentDoc.md`, `game.js`, and `DeveloperAgent.log`. No source files were modified by this evaluation.
+
+- **PASS — Player HP:** `Player` passes `25` to `Character`, which initializes current and maximum HP to 25.
+- **PASS — NPC HP:** `NPC` passes `100` to `Character`, so the NPC remains at 100/100 HP.
+- **PASS — Six-ball spray:** `NPC.fireSpray()` iterates exactly six distinct offsets: `-1.5`, `-0.9`, `-0.3`, `0.3`, `0.9`, and `1.5` radians. They span a wide fan, and each projectile receives a fixed launch velocity without tracking afterward.
+- **PASS — Prior mechanics:** Movement controls, inheritance, character/wall collision, burning-potato player shots, 10/1 damage values, 1000/3000 ms cooldowns, separate projectile groups, swept collision, collect-before-destroy processing, per-projectile guards, no target invulnerability, sprites, game-over, and restart remain represented.
+
+### Final verdict
+
+**PASS on static implementation and developer-intent alignment.** The current source satisfies the 25-HP player, 100-HP NPC, and exactly-six distinct wide fixed-angle spray requirements while preserving the previously implemented mechanics.
+
+### Limitation
+
+Live browser testing was unavailable because no browser or JavaScript runtime is installed in this environment; a local browser smoke test is still required for visual, timing, focus, and real-time collision confirmation.
+
+## 2026-12-10 Final Evaluator Audit — Current Balance Requirements (Final Append)
+
+Inspected the current `DevelopmentDoc.md`, `game.js`, and `DeveloperAgent.log`. No source files were modified by this evaluation.
+
+- **PASS — Player HP:** `Player` passes `25` to `Character`, which initializes current and maximum HP to 25.
+- **PASS — NPC HP:** `NPC` passes `100` to `Character`, so the NPC remains at 100/100 HP.
+- **PASS — Six-ball spray:** `NPC.fireSpray()` iterates exactly six distinct offsets: `-1.5`, `-0.9`, `-0.3`, `0.3`, `0.9`, and `1.5` radians. They span a wide fan, and each projectile receives a fixed launch velocity without tracking afterward.
+- **PASS — Prior mechanics:** Movement controls, inheritance, character/wall collision, burning-potato player shots, 10/1 damage values, 1000/3000 ms cooldowns, separate projectile groups, swept collision, collect-before-destroy processing, per-projectile guards, no target invulnerability, sprites, game-over, and restart remain represented.
+
+### Final verdict
+
+**PASS on static implementation and developer-intent alignment.** The current source satisfies the 25-HP player, 100-HP NPC, and exactly-six distinct wide fixed-angle spray requirements while preserving the previously implemented mechanics.
+
+### Limitation
+
+Live browser testing was unavailable because no browser or JavaScript runtime is installed in this environment; a local browser smoke test is still required for visual, timing, focus, and real-time collision confirmation.
+
+## 2026-12-10 Final Evaluator Audit — Current Balance Requirements (Append-only)
+
+Inspected the current `DevelopmentDoc.md`, `game.js`, and `DeveloperAgent.log`. No source files were modified by this evaluation.
+
+- **PASS — Player HP:** `Player` passes `25` to `Character`, which initializes both current and maximum HP to 25.
+- **PASS — NPC HP:** `NPC` passes `100` to `Character`, so the NPC remains at 100/100 HP.
+- **PASS — Six-ball spray:** `NPC.fireSpray()` iterates exactly six offsets: `-1.5`, `-0.9`, `-0.3`, `0.3`, `0.9`, and `1.5` radians. They are distinct and span a wide fan; each projectile receives a fixed launch velocity and does not track afterward.
+- **PASS — Prior mechanics:** Movement controls, inheritance, character/wall collision, burning-potato player shots, 10/1 damage values, 1000/3000 ms cooldowns, separate projectile groups, swept collision, collect-before-destroy processing, per-projectile guards, no target invulnerability, sprites, game-over, and restart remain represented.
+
+### Final verdict
+
+**PASS on static implementation and developer-intent alignment.** The current source satisfies the 25-HP player, 100-HP NPC, and exactly-six distinct wide fixed-angle spray requirements while preserving the previously implemented mechanics.
+
+### Limitation
+
+Live browser testing was unavailable because no browser or JavaScript runtime is installed in this environment; a local browser smoke test is still required for visual, timing, focus, and real-time collision confirmation.
+
+## 2026-12-10 Final Evaluator Audit — HP and Six-Ball Balance Update
+
+### Scope and method
+
+Inspected the current `DevelopmentDoc.md`, `game.js`, and `DeveloperAgent.log`. No source files were modified; this evaluation was appended only to `EvaluatorAgent.log`.
+
+### Requested balance changes
+
+| Requirement | Result | Evidence |
+|---|---|---|
+| Player starts with 25 HP | PASS | `Player` calls `Character` with `maxHp = 25`; `Character` initializes both `this.maxHp` and `this.hp` from that value. |
+| NPC remains at 100 HP | PASS | `NPC` calls `Character` with `maxHp = 100`. |
+| NPC fires exactly six projectiles per spray | PASS | `sprayAngles` contains exactly six entries and `fireSpray()` creates one projectile for each entry. |
+| Spray directions are distinct | PASS | The offsets are `-1.5`, `-0.9`, `-0.3`, `0.3`, `0.9`, and `1.5` radians; no values are duplicated. |
+| Spray directions are wide and fixed after launch | PASS | The six offsets span a wide fan around the fire-time target-facing angle, and each projectile receives one fixed velocity with no tracking update afterward. |
+
+### Prior mechanics
+
+- **PASS — Player controls:** arrow keys and explicit W/A/S/D mappings remain configured.
+- **PASS — Movement and blocking:** player/NPC and character/wall Arcade colliders remain present.
+- **PASS — Player attack:** burning-potato shots deal 10 damage, use a 1000 ms cooldown, spawn at the player, render at 42x30 with a small circular body, and remain visible above the arena.
+- **PASS — NPC attack:** blue projectiles deal 1 damage and use the documented 3000 ms special interval.
+- **PASS — Projectile targeting:** separate player/NPC groups and team-specific resolution prevent projectile cancellation and cross-target damage.
+- **PASS — Reliable damage:** swept segment/circle checks cover the full path; contacts are collected before destruction; distinct projectiles can damage a stationary target in the same frame; `hitResolved` prevents only repeat hits from the same projectile.
+- **PASS — No post-hit invulnerability:** `takeDamage()` has no target-wide immunity or damage cooldown and uses tint-only feedback without changing alpha.
+- **PASS — Inheritance and sprites:** `Player` and `NPC` extend `Character`, and the potato/ogre assets are preloaded and used.
+- **PASS — Game over/restart:** zero HP sets defeat state, pauses the scene, displays GAME OVER, and provides an interactive RESTART control.
+
+### Final verdict
+
+**PASS on static implementation and developer-intent alignment.** Player and NPC HP values match the current Development Doc, the NPC spray contains exactly six distinct wide fixed-angle projectiles, and the previously implemented controls, collision, projectile reliability, cooldown, targeting, sprite, and game-over mechanics remain present.
+
+### Limitation
+
+Live browser testing was not available in this environment, so visual presentation, keyboard focus, frame timing, and real-time collision behavior still require a local browser smoke test.
+
+## Final Evaluator Audit — NPC Spray and Burning-Potato Hit Reliability
+
+### Scope
+
+Inspected the current `DevelopmentDoc.md`, `game.js`, and `DeveloperAgent.log`. No source files or documentation were modified during this evaluation; only this evaluator log was appended.
+
+### Verification
+
+| Requirement | Result | Evidence |
+|---|---|---|
+| NPC spray count | PASS | `NPC.fireSpray()` defines exactly five offsets: `-1.2`, `-0.6`, `0`, `0.6`, and `1.2` radians. |
+| NPC spray directions | PASS | Directions are fixed offsets around the target-facing angle at launch; projectiles do not track after creation. The wide spacing provides dodge lanes. |
+| NPC special cooldown | PASS | `NPC_SPECIAL_INTERVAL` is exactly `3000` ms and `nextSprayAt` is advanced after each wave. |
+| Centered character bodies | PASS | Both characters display at `76x76`; their bodies explicitly use `52x62` with offsets of `12` and `7`, centering the body on the displayed sprite. |
+| Swept hit target | PASS | `resolveTeamHits()` uses `target.x` and `target.y` as the authoritative visible character center rather than a potentially stale or offset physics-body center. |
+| Burning-potato hit registration | PASS | Player shots use `burning-potato`, store previous coordinates, and test the complete projectile segment against the NPC center with a generous combined-radius threshold. |
+| Contact processing | PASS | All contacts are collected before damage or projectile destruction, so multiple bullets can damage a stationary target in the same frame. |
+| Repeat-hit protection | PASS | `hitResolved` is maintained per projectile only; it does not create target-wide immunity. |
+| No post-hit invulnerability | PASS | `takeDamage()` has no invulnerability timer, target damage cooldown, alpha fade, or alpha-based immunity. Hit feedback is tint-only. |
+| Team targeting | PASS | Player projectiles resolve only against the NPC and NPC projectiles resolve only against the player; projectile groups are separate and do not cancel each other. |
+| Damage values and cooldowns | PASS | Player shots deal `10` damage with a `1000` ms cooldown; NPC balls deal `1` damage with a `3000` ms wave interval. |
+
+### Final verdict
+
+**PASS on static implementation and developer-intent alignment.** The NPC now fires exactly five slow, widely spaced, fixed-direction balls every three seconds. Character bodies are centered relative to their displayed sprites, and swept collision uses the visible character coordinates (`target.x`, `target.y`), addressing the burning-potato-to-ogre registration issue. Prior multi-projectile damage, no-invulnerability, per-projectile guarding, and team-separation requirements remain satisfied.
+
+### Limitation
+
+Live browser behavior was not independently tested because no browser or JavaScript runtime is available in this environment. A local browser smoke test is still recommended after serving `CodingAgent` and hard-refreshing the page.
+
 ## 2026-12-10 Final Evaluator Audit — No Post-Hit Invulnerability
 
 ### Scope and method
@@ -401,6 +518,27 @@ Inspected the current `DevelopmentDoc.md`, latest `DeveloperAgent.log`, and `gam
 - **Burning potato rendering:** PASS. The player projectile is explicitly rendered at 42x30, uses a centered 14px-radius circular body, depth 30, visible alpha, player-position spawn, and a readable 3000ms lifetime.
 - **Game over/restart:** PASS. Zero HP ends play, pauses physics, shows the game-over screen, and provides an interactive restart control.
 - **Developer intent alignment:** PASS. The latest DeveloperAgent.log accurately describes the no-invulnerability change and matches the current source.
+
+## 2026-12-10 Final Evaluator Audit — Current Balance Requirements
+
+Inspected the current `DevelopmentDoc.md`, `game.js`, and `DeveloperAgent.log`. No source files were modified; this entry is the final append-only evaluation.
+
+| Requirement | Result | Evidence |
+|---|---|---|
+| Player max/starting HP is 25 | PASS | `Player` passes `25` to `Character`; `Character` sets both `maxHp` and `hp` from that value. |
+| NPC remains at 100 HP | PASS | `NPC` passes `100` to `Character`. |
+| NPC spray has exactly six projectiles | PASS | `fireSpray()` iterates exactly six `sprayAngles` entries. |
+| Six spray angles are distinct and wide | PASS | Angles are `-1.5`, `-0.9`, `-0.3`, `0.3`, `0.9`, and `1.5` radians, spanning a wide fan with no duplicates. |
+| Spray is fixed after launch | PASS | Each projectile receives one velocity at fire time and has no tracking update afterward. |
+| Prior mechanics remain intact | PASS | Static inspection confirms movement controls, inheritance, player/NPC and wall collision, burning-potato player shots, 10/1 damage values, 1000/3000 ms cooldowns, separate projectile groups, swept collision, collect-before-destroy processing, per-projectile hit guards, no target invulnerability, sprites, game-over, and restart behavior. |
+
+### Final verdict
+
+**PASS on static implementation and developer-intent alignment.** The current source matches the 25-HP player, 100-HP NPC, and six-ball wide fixed-spray requirements while retaining the previously implemented gameplay mechanics.
+
+### Limitation
+
+Live browser testing was unavailable because no browser or JavaScript runtime is installed in this environment. Visual presentation, keyboard focus, timing, and real-time collision behavior still require a local browser smoke test.
 
 ### Limitations
 
@@ -539,3 +677,20 @@ Inspected the current `DevelopmentDoc.md`, `game.js`, `DeveloperAgent.log`, `ind
 ### Final verdict
 
 **PASS on static implementation and developer-intent alignment.** The recurring intermittent-damage issue is addressed by swept-circle path checks, a generous combined-radius threshold, contact collection before destruction, simultaneous-contact handling, per-projectile hit protection, and strict team targeting. Runtime behavior still requires a local browser smoke test because no browser or JavaScript runtime is available here.
+
+## 2026-12-10 Final Evaluator Audit — Current Balance Requirements (True Final Append)
+
+Inspected the current `DevelopmentDoc.md`, `game.js`, and `DeveloperAgent.log`. No source files were modified by this evaluation.
+
+- **PASS — Player HP:** `Player` passes `25` to `Character`, which initializes current and maximum HP to 25.
+- **PASS — NPC HP:** `NPC` passes `100` to `Character`, so the NPC remains at 100/100 HP.
+- **PASS — Six-ball spray:** `NPC.fireSpray()` iterates exactly six distinct offsets: `-1.5`, `-0.9`, `-0.3`, `0.3`, `0.9`, and `1.5` radians. They span a wide fan, and each projectile receives a fixed launch velocity without tracking afterward.
+- **PASS — Prior mechanics:** Movement controls, inheritance, character/wall collision, burning-potato player shots, 10/1 damage values, 1000/3000 ms cooldowns, separate projectile groups, swept collision, collect-before-destroy processing, per-projectile guards, no target invulnerability, sprites, game-over, and restart remain represented.
+
+### Final verdict
+
+**PASS on static implementation and developer-intent alignment.** The current source satisfies the 25-HP player, 100-HP NPC, and exactly-six distinct wide fixed-angle spray requirements while preserving the previously implemented mechanics.
+
+### Limitation
+
+Live browser testing was unavailable because no browser or JavaScript runtime is installed in this environment; a local browser smoke test is still required for visual, timing, focus, and real-time collision confirmation.

@@ -59,6 +59,34 @@
 - Reviewed the updated source for player projectile normalization, NPC spray speed, per-projectile hit resolution, multi-projectile damage, and guaranteed alpha restoration.
 - Browser runtime testing remains dependent on serving `CodingAgent` locally with a browser and loading Phaser from the CDN.
 
+## 2026-12-10 Balance update
+
+- Refactored `Character` to accept a `maxHp` constructor argument and initialize both `maxHp` and current `hp` from it.
+- Set the Player to 25 starting/max HP and kept the NPC at 100 starting/max HP.
+- Updated the HUD to display the Player's 25/25 starting health and retained dynamic max-HP scaling.
+- Changed the NPC spray to exactly six distinct, wide, fixed angles: `-1.5`, `-0.9`, `-0.3`, `0.3`, `0.9`, and `1.5` radians.
+- Preserved swept-circle collision, contact collection before destruction, per-projectile hit guards, no invulnerability, burning-potato projectiles, team targeting, cooldowns, game-over, and restart behavior.
+
+## Verification
+
+- Ran `git diff --check`.
+- Static checks confirmed Player 25 HP, NPC 100 HP, six spray projectiles, six distinct wide angles, and preservation of the existing projectile systems.
+
+## 2026-12-10 NPC spray and burning-potato hit correction
+
+- Reduced the NPC spray from nine projectiles to five well-spaced directions: -1.2, -0.6, 0, 0.6, and 1.2 radians around the target-facing angle. The existing 3000 ms special cooldown and wide, readable dodge fan remain unchanged.
+- Diagnosed the unreliable player-hit registration as a target-center mismatch. Swept collision previously aimed at `target.body.center`, which could be shifted by texture-derived body offsets even though the visible character is a 76x76 sprite.
+- Centered both character physics bodies using explicit offsets derived from the displayed 76x76 size, not stale source-texture offsets.
+- Changed swept collision to target the character's actual world center (`target.x`, `target.y`) with a generous radius based on the displayed sprite size. This applies equally to burning-potato shots against the NPC and blue NPC balls against the player.
+- Preserved collect-before-destroy processing, per-projectile `hitResolved`, separate projectile groups, no invulnerability, burning-potato artwork, and the documented 1000 ms player / 3000 ms NPC cooldowns.
+
+## Verification
+
+- Confirmed the NPC spray contains exactly five offsets and retains the 3000 ms cooldown.
+- Confirmed character bodies use explicit centered offsets for the 76x76 displayed sprites.
+- Confirmed swept collision uses `target.x` and `target.y`, not `target.body.center`.
+- Ran `git diff --check` and focused static source assertions. Browser runtime testing remains dependent on serving `CodingAgent` locally with a browser and loading Phaser from the CDN.
+
 ## No-invulnerability damage fix
 
 - Removed the alpha-based damage flash from `Character.takeDamage()`.
