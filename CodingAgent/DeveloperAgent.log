@@ -102,6 +102,20 @@
 - Confirmed the only hit protection is the projectile-level `hitResolved` guard.
 - Ran `git diff --check` and static source checks.
 
+--- Developer Agent: Final Player/NPC Documentation and Beam Balance ---
+
+Updated `DevelopmentDoc.md` to explicitly document the complete player and NPC functionality, including controls, sprite sizes, starting and stacked stats, cooldowns, dodging, round progression, rotating spray patterns, and the player-death run-ending rule.
+
+Gameplay adjustment:
+- Preserved the fan and 360-degree ring projectile speed at 125.
+- Increased only the narrow beam-burst pattern to 250 so it is faster and more difficult to dodge.
+- Preserved persistent pattern cycling, current bullet-count scaling, non-tracking launch directions, cooldowns, projectile targeting, swept collision, and no post-hit invulnerability.
+
+Verification:
+- Confirmed pattern 3 uses speed 250 while patterns 1 and 2 use the standard 125 speed.
+- Confirmed the documented player and NPC functionality matches `game.js`.
+- Ran `git diff --check` and static source checks.
+
 ## Bullet-hell projectile update
 
 - Reduced NPC projectile speed from 155 to 85 so the spray is substantially slower and more readable for dodging.
@@ -178,3 +192,62 @@
 - Confirmed the source no longer uses `Phaser.Geom.Rectangle` or `Phaser.Geom.Line` for projectile hit detection.
 - Ran static gameplay assertions and `git diff --check` after the replacement.
 - Browser runtime testing remains dependent on serving `CodingAgent` locally with a browser and loading Phaser from the CDN.
+\n--- Developer Agent: Endless Upgrade Progression ---\n+
+Implemented the latest progression requirements in `game.js` and synchronized `DevelopmentDoc.md`.
+
+Gameplay changes:
+- Player burning-potato damage now starts at 5 and is stored as `player.projectileDamage` so DMG upgrades stack.
+- NPC projectile speed increased to 125 for a more challenging special attack.
+- NPC starts with exactly 6 spray projectiles. Each completed round increments `npc.sprayCount` by exactly 1.
+- Replaced NPC defeat game-over behavior with a paused, same-scene three-card selection.
+- Added DMG BOOST (+1 projectile damage), SPEED BOOST (+20 movement speed), and HP BOOST (+10 maximum HP) cards.
+- Selecting a card heals the player to the current maximum HP, resets the NPC to 100 HP, clears all old projectiles, resets both fighters' positions and velocities, safely recreates the player/NPC collider, and resumes play.
+- Upgrade values and round state persist in the existing scene across endless rounds; the only restart is the final restart after player death.
+- Player death still pauses the scene and shows the final RESTART screen.
+
+Robust mechanics preserved:
+- Swept-circle projectile path collision and contact collection before destruction.
+- One hit per projectile, no target-wide invulnerability, and separate player/NPC projectile groups.
+- Burning-potato visibility, keyboard movement, arena collisions, HUD updates, and game-over handling.
+
+Verification:
+- `git diff --check` passed.
+- Static assertions verified damage, NPC speed, six-projectile starting spray, dynamic +1 wave growth, card definitions, same-scene round reset, physics pause/resume, collider recreation, and final player-death restart flow.
+
+--- Developer Agent: Farm Visual Update ---
+Implemented the requested farm-themed presentation update in `game.js`.
+
+Changes:
+- Preloaded and rendered `assets/farm-arena.png` as a 1000x650 background behind the playfield.
+- Preserved the existing health bar visual style and Fight to zero HP text.
+- Repositioned player and NPC health labels/bars to the upper-left and upper-right, flanking the centered GAME EXPLORER title.
+- Moved the controls directly below the centered title/fight text header.
+- Made only the potato player 58x58; the ogre remains 76x76.
+- Refactored Character sizing to scale and center each physics body with its displayed sprite.
+- Preserved target.x/target.y swept collision detection and all projectile mechanics.
+
+Asset details:
+- `assets/farm-arena.png`: 1555x1011 RGB PNG used as the farm field/barn/fence arena background and scaled to the 1000x650 game canvas.
+
+Validation:
+- `git diff --check` passed.
+- Static source checks passed for farm preload/rendering, HUD layout, player sizing, centered body scaling, and preserved swept target-center collision.
+
+--- Developer Agent: Round-Based Ogre Spray Patterns ---
+
+Implemented persistent round-based special-attack patterns in `game.js`.
+
+Gameplay changes:
+- Added `NPC.setSprayPattern(round)` using `((round - 1) % 3) + 1`, so the sequence cycles fan, ring, beam across endless rounds.
+- Pattern 1 preserves the existing wide fan and its fixed launch offsets.
+- Pattern 2 fires a full 360-degree ring with evenly spaced directions around the ogre.
+- Pattern 3 fires a narrow beam burst aimed at the player's position at launch, using closely spaced fixed offsets.
+- Every pattern uses the current `npc.sprayCount`, preserving the +1 projectile-per-upgrade progression.
+- Pattern selection is initialized in `create()` and refreshed in `startNextRound()` after the persistent round increments.
+- NPC projectile speed, damage, cooldown, non-tracking behavior, separate projectile groups, and swept collision handling are unchanged.
+
+Verification:
+- Confirmed all three patterns derive their projectile count from `npc.sprayCount`.
+- Confirmed ring and beam directions are calculated once at launch and do not retarget.
+- Confirmed pattern selection cycles from the persistent round and resets correctly on the next round.
+- Ran `git diff --check` and static source checks.

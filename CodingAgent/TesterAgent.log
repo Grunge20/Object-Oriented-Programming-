@@ -67,6 +67,131 @@ Runtime limitations:
 
 Tester Agent did not modify source files. This appended section is the only updated artifact.
 
+## Tester Agent Report — Farm update final append
+
+Date: 2026-12-10
+Result: PASS — farm asset/readability, preload/render, HUD coordinates, controls placement, 58x58 player and 76x76 NPC centered bodies, target-center swept collision, progression/cards, controls, and assets all passed (31/31 static checks). Runtime browser/Phaser testing remains unavailable because no JavaScript runtime or browser executable is installed; Phaser also requires the online jsDelivr CDN.
+
+## Tester Agent Report — Final documentation and beam-speed validation
+
+Date: 2026-12-10
+Scope: `CodingAgent/DevelopmentDoc.md`, `CodingAgent/index.html`, `CodingAgent/game.js`, `CodingAgent/styles.css`, and `CodingAgent/assets/*.png`
+
+Result: STATIC CHECKS PASSED — 16/16 targeted checks passed.
+
+Checks performed:
+- `git diff --check`: PASS.
+- Documentation assertions: PASS. `DevelopmentDoc.md` contains the Player Functionalities and NPC Functionalities sections, including potato controls/attack/upgrades, ogre movement/attack behavior, fan/ring/beam patterns, and progression details.
+- Beam speed: PASS. Beam-burst projectiles use speed `250`.
+- Fan/ring speed: PASS. Fan and 360-degree ring projectiles use the standard `125` speed.
+- Pattern selection: PASS. Persistent round selection cycles fan, ring, and beam patterns with `((round - 1) % 3) + 1`.
+- Spray count: PASS. Every pattern uses the current `sprayCount`, and each completed round adds exactly one NPC projectile.
+- Cards/progression: PASS. DMG, Speed, and HP cards are present; selection advances the round and preserves stacking progression.
+- Cooldowns: PASS. Player attack cooldown is `1000 ms`; NPC special cooldown is `3000 ms`.
+- Collision: PASS. Swept projectile-path checks, contact collection, per-projectile `hitResolved` guards, and separate team targeting are present.
+- Assets: PASS. Farm arena, potato, ogre, and burning-potato assets exist and have valid PNG signatures.
+- Controls: PASS. Arrow keys, W/A/S/D, and Space input are configured.
+- HTML parsing: PASS. `index.html` parsed successfully with Python's `html.parser`.
+
+Runtime limitations:
+- No Node.js or browser executable is installed, so JavaScript execution, Phaser rendering, keyboard input, beam/fan/ring trajectories, collision timing, damage accumulation, card interaction, and restart behavior could not be exercised interactively.
+- Phaser still depends on the online jsDelivr CDN when run in a browser.
+
+Tester Agent did not modify source or documentation files. This appended section is the only updated artifact.
+
+## Tester Agent Report — Round-based Ogre Spray Pattern Validation
+
+Date: 2026-12-10
+Scope: CodingAgent/index.html, CodingAgent/styles.css, CodingAgent/game.js, and CodingAgent/assets/*.png
+
+Result: STATIC CHECKS PASSED; JAVASCRIPT/BROWSER RUNTIME TESTING UNAVAILABLE.
+
+Checks performed:
+- `git diff --check`: PASS.
+- Python `html.parser`: PASS. `index.html` parsed successfully.
+- Spray pattern count/mapping: PASS. Three patterns are implemented and selected with `((round - 1) % 3) + 1`, cycling fan, ring, beam, then repeating.
+- Fan pattern offsets: PASS. Pattern 1 uses the existing wide fixed fan from -1.5 to 1.5 radians.
+- Ring pattern: PASS. Pattern 2 generates evenly spaced directions using `(Math.PI * 2 * index) / this.sprayCount`, covering 360 degrees.
+- Beam pattern offsets: PASS. Pattern 3 generates a narrow fixed beam using `beamWidth = 0.36` and evenly distributed offsets.
+- `sprayCount` use: PASS. All three patterns generate `this.sprayCount` projectile directions, and each offset is fired.
+- `startNextRound()` cycling: PASS. The round increments, `npc.sprayCount` increases by one, and `npc.setSprayPattern(this.round)` selects the next pattern.
+- Projectile groups: PASS. Player and NPC projectiles use separate groups and no projectile-to-projectile collision is configured.
+- Collision and damage: PASS. Swept segment/circle checks, contact collection before destruction, per-projectile `hitResolved` protection, and multiple-contact damage are present.
+- No invulnerability: PASS. There is no target-wide immunity timer/state or alpha damage fade; only per-projectile repeat-hit protection remains. `setAlpha(1)` is used to keep the burning potato visible.
+- Upgrade cards/endless progression: PASS. DMG BOOST, SPEED BOOST, and HP BOOST cards remain implemented with stacking effects, healing to max HP, NPC reset, and +1 NPC projectile per round.
+- Assets: PASS. Burning potato, farm arena, potato player, and ogre NPC PNG assets exist and are readable.
+- Controls: PASS. Arrow keys, explicit WASD mapping, and Space attack input remain configured.
+- Source whitespace: PASS for `index.html`, `styles.css`, and `game.js`.
+
+Overall static result: PASS — 25/25 requested checks passed.
+
+Runtime limitations:
+- No Node.js, npm, Deno, Bun, or browser executable is installed, so JavaScript execution, Phaser rendering, keyboard input, projectile trajectories, spray timing, and live collision/damage behavior could not be exercised interactively.
+- Phaser still depends on the online jsDelivr CDN when run in a browser.
+
+Tester Agent did not modify source files. This appended section is the only updated artifact.
+
+## Tester Agent Report — Farm theme, HUD, player sizing, and progression validation
+
+Date: 2026-12-10
+Scope: CodingAgent/DevelopmentDoc.md, CodingAgent/index.html, CodingAgent/game.js, CodingAgent/styles.css, and CodingAgent/assets/*.png
+
+Result: STATIC CHECKS PASSED, 31/31; BROWSER RUNTIME TESTING UNAVAILABLE.
+
+Checks performed:
+- `git diff --check`: PASS.
+- HTML parsing: PASS. `index.html` parsed successfully with Python's `html.parser`.
+- Farm asset readability: PASS. `assets/farm-arena.png` is a valid readable PNG, 1555 x 1011 RGB. The potato, ogre, and burning-potato PNG assets also passed signature/readability checks.
+- Farm preload/use: PASS. `assets/farm-arena.png` is preloaded and rendered as the full arena background.
+- Background render: PASS. Farm artwork is centered, scaled to the 1000 x 650 game area, and placed behind gameplay.
+- HUD coordinate assertions: PASS. Player health label/bar are upper-left; NPC health label/bar are upper-right; the `GAME EXPLORER` title remains centered.
+- Controls placement: PASS. Controls are rendered below the centered title, with the existing `Fight to zero HP` text preserved.
+- Player/NPC display sizes: PASS. Player is configured at 58 x 58; NPC remains 76 x 76.
+- Centered physics offsets: PASS. Player body calculates to 40 x 47 with offsets 9 and 5.5; NPC body calculates to 52 x 62 with offsets 12 and 7.
+- Target-center swept collision: PASS. Collision checks use the full projectile segment and `target.x`/`target.y` as the visible character center.
+- Contact processing: PASS. Contacts are collected before projectiles are destroyed, with a per-projectile `hitResolved` guard.
+- Progression/cards: PASS. DMG, Speed, and HP cards, stacking effects, heal-to-max, NPC reset, +1 NPC projectile per round, same-scene continuation, and player-death-only final game over are present.
+- Controls and assets: PASS. Arrow keys, W/A/S/D, Space attack, all required preload paths, and all four PNG assets are present.
+
+Runtime limitations:
+- No Node.js, npm, Deno, Bun, or browser executable is installed, so JavaScript execution, Phaser rendering, keyboard input, sprite sizing, farm background appearance, bullet trajectories, collision timing, damage accumulation, card interaction, and restart behavior could not be exercised interactively.
+- Phaser remains dependent on the online jsDelivr CDN when run in a browser.
+
+Tester Agent did not modify source files. This appended section is the only updated artifact.
+
+## Tester Agent Report — Endless progression and upgrade validation
+
+Date: 2026-12-10
+Scope: CodingAgent/DevelopmentDoc.md, CodingAgent/index.html, CodingAgent/game.js, CodingAgent/styles.css, and CodingAgent/assets/*.png
+
+Result: STATIC CHECKS PASSED; BROWSER/JAVASCRIPT RUNTIME TESTING UNAVAILABLE.
+
+Checks performed:
+- `git diff --check`: PASS.
+- HTML parsing: PASS. `index.html` parsed successfully with Python's `html.parser`.
+- Controls: PASS. Arrow keys, explicit W/A/S/D mapping, and Space attack input are configured.
+- Player special damage: PASS. Initial `PLAYER_SPECIAL_DAMAGE` is exactly 5 and is assigned to the Player.
+- NPC projectile speed: PASS. `NPC_PROJECTILE_SPEED` is exactly 125.
+- Card names: PASS. DMG BOOST, SPEED BOOST, and HP BOOST are defined.
+- Card effects: PASS. DMG adds 1 projectile damage, SPEED adds 20 movement speed, and HP adds 10 maximum HP.
+- NPC-death card UI: PASS. NPC defeat enters `cardSelection` and creates interactive card backgrounds.
+- Card selection flow: PASS. Selecting a card applies its action and starts the next round.
+- Round reset/refill: PASS. Player HP refills to max HP, NPC HP resets, old projectiles clear, positions/velocities reset, and physics resumes.
+- Stacked progression: PASS. Round count, player damage, player speed/HP upgrades, and NPC spray count persist and stack.
+- NPC bullet increment: PASS. `sprayCount` increases by exactly 1 after each selected upgrade and controls future spray size.
+- Player-death final game over: PASS. Player defeat enters the final game-over state with RESTART; NPC defeat routes to cards instead.
+- Projectile contact processing: PASS. Contacts are collected before projectile destruction.
+- Damage behavior: PASS. No target-wide invulnerability state was found; only the per-projectile repeat-hit guard remains.
+- Projectile separation: PASS. Player and NPC projectile groups remain separate.
+- Asset checks: PASS. `burning-potato.png` (1536 x 1024), `potato-player.png` (1254 x 1254), and `ogre-npc.png` (1254 x 1254) exist and have valid PNG signatures.
+- Static assertion total: PASS, 21/21 checks passed.
+
+Runtime limitations:
+- No Node.js, npm, Deno, Bun, Chrome/Chromium, or Firefox executable is installed, so JavaScript execution, Phaser startup, rendering, keyboard input, card clicks, round transitions, projectile trajectories, collision timing, and health changes could not be exercised interactively.
+- Phaser remains dependent on the online jsDelivr CDN when run in a browser.
+
+Tester Agent did not modify source files. This appended section is the only updated artifact.
+
 ## Tester Agent Report — Balance and six-projectile validation
 
 Date: 2026-12-10
@@ -351,3 +476,8 @@ Runtime limitations:
 - No Node.js, npm, Deno, Bun, or browser executable is installed, so Phaser execution, keyboard input, projectile trajectories, collision timing, damage accumulation, alpha animation, and restart behavior could not be exercised interactively.
 
 Tester Agent did not modify source files. This appended section is the only updated artifact.
+
+## Tester Agent Report — Farm update final append
+
+Date: 2026-12-10
+Result: PASS — farm asset/readability, preload/render, HUD coordinates, controls placement, 58x58 player and 76x76 NPC centered bodies, target-center swept collision, progression/cards, controls, and assets all passed (31/31 static checks). Runtime browser/Phaser testing remains unavailable because no JavaScript runtime or browser executable is installed; Phaser also requires the online jsDelivr CDN.

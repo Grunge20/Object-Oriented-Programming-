@@ -694,3 +694,140 @@ Inspected the current `DevelopmentDoc.md`, `game.js`, and `DeveloperAgent.log`. 
 ### Limitation
 
 Live browser testing was unavailable because no browser or JavaScript runtime is installed in this environment; a local browser smoke test is still required for visual, timing, focus, and real-time collision confirmation.
+## Final Evaluation — Endless Progression and Legacy Mechanics
+
+### Scope
+
+Reviewed the current `CodingAgent/DevelopmentDoc.md`, `CodingAgent/game.js`, and `CodingAgent/DeveloperAgent.log` without modifying source files. The implementation and developer log were compared directly against the current Development Doc.
+
+### Progression requirements
+
+- **Player damage starts at 5: PASS.** `PLAYER_SPECIAL_DAMAGE` is `5`; `Player.projectileDamage` initializes from that constant; `playerAttack()` passes the current damage into `createProjectile()`.
+- **NPC projectiles are faster: PASS.** `NPC_PROJECTILE_SPEED` is `125`, and every NPC spray projectile receives that velocity.
+- **Three interactive cards: PASS.** `showUpgradeSelection()` pauses the scene and creates three pointer-interactive cards: `DMG BOOST`, `SPEED BOOST`, and `HP BOOST`.
+- **DMG card effect: PASS.** Selecting it increments `player.projectileDamage` by exactly `1`.
+- **Speed card effect: PASS.** Selecting it increments `player.speed` by exactly `20`.
+- **HP card effect: PASS.** Selecting it increments `player.maxHp` by exactly `10`.
+- **Stacking upgrades: PASS.** Upgrade values are stored on the persistent Player instance and incremented rather than reset. The same scene and character objects are reused across rounds.
+- **Heal to current maximum: PASS.** `startNextRound()` assigns `player.hp = player.maxHp`, so HP Boost increases the maximum first and the refill uses that updated maximum.
+- **NPC reset: PASS.** `startNextRound()` restores `npc.hp` to `npc.maxHp` (the NPC remains at 100), clears defeat state, resets tint, position, velocity, and next spray timing.
+- **NPC gains one projectile per round: PASS.** `npc.sprayCount` starts at `6` and `startNextRound()` increments it by exactly `1` after each selected card.
+- **Endless same-scene loop: PASS.** NPC defeat routes to `showUpgradeSelection()`, then card selection calls `startNextRound()` and resumes the existing scene; no scene restart is used for progression.
+- **Final restart only on player death: PASS.** Player defeat routes to `endGame('OGRE WINS')`, which is the only gameplay path that creates the final `RESTART` overlay. NPC defeat opens cards instead.
+
+### Prior gameplay and reliability requirements
+
+- **Phaser and inheritance: PASS.** The game uses Phaser, `Character` extends `Phaser.Physics.Arcade.Sprite`, and both `Player` and `NPC` extend `Character`.
+- **Input: PASS.** Arrow keys come from `createCursorKeys()`, WASD uses explicit `up/left/down/right` mappings, and `Player.update()` reads those defined key objects. Space triggers `playerAttack()`.
+- **Player attack and burning potato: PASS.** Player projectiles use the preloaded `burning-potato` asset, render at `42x30`, use a small circular body, spawn at the player, render at depth `30`, remain visible, and use the current stacked damage value with a 1-second cooldown.
+- **NPC attack: PASS.** NPC fires blue generated-ball projectiles in a fixed, non-tracking spray centered toward the player. It starts with six projectiles and dynamically adds one per completed round. NPC projectiles deal `1` damage each and use a 3-second wave interval.
+- **Target separation: PASS.** Player and NPC projectiles use separate groups and team tags. Player shots resolve only against the NPC; NPC shots resolve only against the player. There is no projectile-to-projectile collider.
+- **Swept projectile collision: PASS.** `resolveTeamHits()` checks the complete segment from each projectile’s previous position to its current position using a swept-circle distance calculation, preventing tunneling.
+- **Multiple simultaneous contacts: PASS.** Contacts are collected for the entire group before any projectile is destroyed, so distinct projectiles can all apply damage in the same frame, including against a stationary character.
+- **No post-hit invulnerability: PASS.** `takeDamage()` has no target-wide immunity timer or damage cooldown. The only protection is `hitResolved`, stored per projectile to prevent one projectile from damaging the same target twice. Hit feedback is tint-only and does not change alpha.
+- **Character and arena collision: PASS.** Arcade colliders are created for player/NPC, both characters versus walls, and projectile groups versus walls. Characters use world bounds and explicit centered bodies.
+- **HP, game over, and restart: PASS.** HUD values use current HP/max HP, zero HP marks a character defeated, player death pauses the scene and shows a clickable restart, and restarting the run uses `scene.restart()`.
+
+### Developer-log alignment
+
+The latest `DeveloperAgent.log` entry accurately describes the progression implementation: 5-damage starting attack, speed 125 NPC projectiles, six starting bullets, +1 wave growth, three upgrades, healing, NPC reset, same-scene persistence, and player-death-only restart. It also correctly records preservation of swept collision, contact collection, per-projectile guards, team separation, burning-potato visibility, input, and HUD/game-over behavior.
+
+### Verdict
+
+**PASS — static implementation and developer-intent alignment.** Every progression requirement and the requested prior collision, no-invulnerability, burning-potato, input, movement, character-collision, game-over, and restart mechanic is represented in the current source and is consistent with the Development Doc.
+
+### Limitation
+
+Live browser/runtime testing was not available in this environment because a browser and JavaScript runtime are unavailable. Phaser CDN loading, pointer interaction with cards, and real-time collision behavior should still be smoke-tested by serving `CodingAgent` locally in a browser.
+
+---
+
+## Final Evaluation — Farm Visual and Player Sizing Update (2026-12-10)
+
+### Requested visual changes
+
+- **Farm background: PASS.** `preload()` loads `assets/farm-arena.png`, and `drawArena()` renders it as a 1000x650 background at depth `-10`, behind the playfield.
+- **Centered title and HUD: PASS.** `GAME EXPLORER` remains centered at the top. The Player label/bar is placed at the upper-left (`x=55`), while the NPC label/bar is right-aligned at the upper-right (`x=WIDTH-55`), flanking the title.
+- **Controls below title: PASS.** The control instructions are centered at `y=81`, below the title and `Fight to zero HP` text.
+- **Existing UI retained: PASS.** The health-bar style and `Fight to zero HP` text remain present.
+
+### Character sizing and collision alignment
+
+- **Smaller Player: PASS.** `Player` uses a `58x58` display size instead of the ogre's `76x76` size.
+- **Centered Player physics body: PASS.** The shared `Character` constructor derives the body dimensions and offsets from the displayed size, keeping the smaller potato's body centered on its visible sprite.
+- **NPC unchanged: PASS.** `NPC` continues to use the default `76x76` display size.
+- **Projectile hit reliability preserved: PASS.** Swept-circle collision remains active, uses the projectile's previous/current path, targets the visible character center through `target.x`/`target.y`, collects contacts before destruction, and retains per-projectile `hitResolved` guards.
+
+### Gameplay and progression preservation
+
+- **Progression: PASS.** The three upgrade cards, stacking upgrades, full heal to current maximum HP, NPC reset, +1 NPC projectile per round, same-scene endless loop, and player-death-only final restart remain implemented.
+- **Projectile targeting and damage: PASS.** Player and NPC projectile groups remain separate, shots cannot cancel one another, and each team targets only the opposing character.
+- **Developer-log alignment: PASS.** The latest `DeveloperAgent.log` entry accurately describes the farm background, HUD repositioning, 58x58 Player, 76x76 NPC, centered bodies, and preserved swept collision behavior.
+
+### Final verdict
+
+**PASS — static implementation and DeveloperAgent intent align with the current Development Doc.** No source files were modified during this evaluation.
+
+### Limitation
+
+Live browser/runtime testing remains unavailable in this environment. Serve `CodingAgent` locally and smoke-test the visual layout, movement through the smaller player body, projectile hits, card selection, and subsequent rounds in a browser.
+
+## Final Evaluation — Round-Based Ogre Spray Patterns
+
+Reviewed the current `DevelopmentDoc.md`, `game.js`, and `DeveloperAgent.log` without modifying source files.
+
+### Pattern rotation
+
+- **PASS — Persistent cycling:** `NPC.setSprayPattern(round)` uses `((round - 1) % 3) + 1`, so rounds 1, 4, 7, and onward use pattern 1; rounds 2, 5, 8, and onward use pattern 2; rounds 3, 6, 9, and onward use pattern 3.
+- **PASS — Round 1 fan:** Pattern 1 creates the existing wide fan with offsets from `-1.5` to `1.5` radians.
+- **PASS — Round 2 ring:** Pattern 2 creates evenly spaced directions using a full `2π` rotation, producing a 360-degree ring around the ogre.
+- **PASS — Round 3 beam:** Pattern 3 creates a narrow beam using offsets across `0.36` radians, centered on the direction from the ogre to the player at launch.
+- **PASS — Pattern reset:** `create()` initializes the round-1 pattern, and `startNextRound()` increments the persistent round and selects the next pattern.
+
+### Projectile count and launch behavior
+
+- **PASS — Current spray count:** All three patterns build their offsets with `this.sprayCount`, so the starting six projectiles and each later `+1` upgrade apply uniformly to fan, ring, and beam patterns.
+- **PASS — Fixed directions:** `fireSpray()` calculates `centerAngle` and each offset once, then assigns a fixed velocity. No projectile retargeting or tracking occurs after launch.
+
+### Gameplay and progression preservation
+
+- **PASS — NPC attack properties:** NPC projectile speed remains `125`, damage remains `1`, and waves use the documented `3000 ms` cooldown interval.
+- **PASS — Player attack:** Burning-potato shots remain visible, use the current stacked player damage, and retain the `1000 ms` player cooldown.
+- **PASS — Collision reliability:** Swept-circle path checks use previous/current projectile positions, collect all contacts before destruction, allow distinct simultaneous projectiles to deal damage, and retain only the per-projectile `hitResolved` guard.
+- **PASS — Team separation:** Player and NPC projectiles use separate groups and resolve damage only against the opposing character; projectile-to-projectile cancellation is not configured.
+- **PASS — Endless cards:** NPC defeat opens the three upgrade cards; selected upgrades stack, refill the player to current maximum HP, reset the NPC, add one future NPC projectile, and resume the same scene. Player death remains the only final restart path.
+
+### Final verdict
+
+**PASS — static implementation and DeveloperAgent intent align with the requested three-pattern round cycle and preserved gameplay mechanics.**
+
+### Limitation
+
+Live browser/runtime testing remains unavailable because no browser or JavaScript runtime is installed in the evaluation environment. A local browser smoke test is still recommended for visual pattern spacing, card progression, and real-time collision behavior.
+
+## Final Evaluation — Player/NPC Documentation and Beam Speed
+
+Reviewed `CodingAgent/DevelopmentDoc.md`, `CodingAgent/game.js`, and `CodingAgent/DeveloperAgent.log` without modifying source files.
+
+### Documentation alignment
+
+- **PASS — Player Functionalities:** The documentation accurately describes arrow/WASD movement, the 58x58 potato sprite and centered body, visible burning-potato attacks, 5 starting damage, 1-second cooldown, stacking DMG/Speed/HP upgrades, healing to maximum HP after card selection, dodging, and player-death-only run termination.
+- **PASS — NPC Functionalities:** The documentation accurately describes autonomous ogre movement, 100 starting/reset HP, blue 1-damage projectiles, 3-second cooldown, non-tracking attacks, six starting projectiles with one added per completed round, and the three rotating spray patterns.
+- **PASS — Beam documentation:** The Development Doc explicitly states that the narrow beam travels at 250 speed while the fan and 360-degree ring use 125 speed.
+
+### Gameplay verification
+
+- **PASS — Beam speed:** `fireSpray()` selects `250` only when `sprayPattern === 3`; patterns 1 and 2 use `NPC_PROJECTILE_SPEED`, which is `125`.
+- **PASS — Pattern cycling:** `setSprayPattern(round)` uses `((round - 1) % 3) + 1`, cycling fan, ring, beam across all later rounds.
+- **PASS — Bullet counts:** Every pattern creates exactly `npc.sprayCount` projectiles. The NPC starts at 6, and `startNextRound()` increments the count by exactly 1.
+- **PASS — Cooldowns and damage:** Player attacks use a 1000 ms cooldown; NPC waves use a 3000 ms cooldown; player damage starts at 5 and NPC projectile damage is 1.
+- **PASS — Cards and endless loop:** NPC defeat opens DMG, Speed, and HP cards. Upgrades stack, selection refills current maximum HP, resets the NPC, adds one NPC projectile for the next round, and resumes the same scene. Only player death reaches the final RESTART screen.
+- **PASS — Collision and invulnerability rules:** Swept-circle collision checks the complete projectile path, collects contacts before destruction, permits multiple distinct same-frame hits, and uses only the per-projectile `hitResolved` guard. No target-wide invulnerability or damage cooldown is present.
+
+### Final verdict
+
+**PASS — Player and NPC Functionalities documentation accurately reflects the current implementation, and the beam pattern is faster at 250 while fan/ring remain at 125.** No source files were modified during this evaluation.
+
+### Limitation
+
+Live browser/runtime testing remains unavailable because no browser or JavaScript runtime is installed in the evaluation environment. A local browser smoke test is still recommended for visual pattern speed, card progression, and real-time collision behavior.
