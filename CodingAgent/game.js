@@ -11,6 +11,8 @@ const PLAYER_PROJECTILE_SPEED = 520;
 // Slow, readable bullet-hell speed so the player has time to see and dodge.
 const NPC_PROJECTILE_SPEED = 85;
 const NPC_PROJECTILE_LIFETIME = 9000;
+// Space out complete spray waves so the player has a real escape window.
+const NPC_SPECIAL_INTERVAL = 2500;
 
 class Character extends Phaser.Physics.Arcade.Sprite {
   constructor(scene, x, y, color, name, textureKey) {
@@ -68,8 +70,9 @@ class Character extends Phaser.Physics.Arcade.Sprite {
   }
 
   createProjectile(target, projectileColor, damage = DAMAGE) {
-    const projectile = this.scene.playerProjectiles.create(this.x, this.y, 'projectile');
+    const projectile = this.scene.playerProjectiles.create(this.x, this.y, 'burning-potato');
     projectile.setTint(projectileColor);
+    projectile.setDisplaySize(38, 38);
     projectile.setCircle(12);
     projectile.setData('owner', this);
     projectile.setData('team', 'player');
@@ -150,11 +153,12 @@ class NPC extends Character {
       this.setVelocity(0, 0);
     }
 
-    // This is a firing rate, not an attack cooldown: every spray is a special
-    // attack made of non-tracking projectiles with different directions.
+    // Each spray is a special attack made of non-tracking projectiles with
+    // different directions. The interval gives the player time to escape the
+    // previous wave before another one is launched.
     if (!this.isDefeated && distance < 520 && this.scene.time.now >= this.nextSprayAt) {
       this.fireSpray(target);
-      this.nextSprayAt = this.scene.time.now + 1250;
+      this.nextSprayAt = this.scene.time.now + NPC_SPECIAL_INTERVAL;
     }
   }
 }
@@ -165,6 +169,7 @@ class FightScene extends Phaser.Scene {
   preload() {
     this.load.image('potato-player', 'assets/potato-player.png');
     this.load.image('ogre-npc', 'assets/ogre-npc.png');
+    this.load.image('burning-potato', 'assets/burning-potato.png');
   }
 
   create() {
@@ -245,6 +250,12 @@ class FightScene extends Phaser.Scene {
   }
 
   resolveTeamHits(projectileGroup, team, target) {
+    const contacts = [];
+
+    // First collect every contact without destroying anything. Destroying a
+    // child while Phaser is iterating the group can skip the next projectile,
+    // which is especially visible when several bullets hit a stationary
+    // character during the same frame.
     projectileGroup.children.each((projectile) => {
       if (!projectile.active || projectile.getData('team') !== team || projectile.getData('hitResolved')) return;
       if (!target || target.isDefeated || !target.body) return;
@@ -275,13 +286,18 @@ class FightScene extends Phaser.Scene {
       projectile.setData('previousY', projectile.y);
       if (!hit) return;
 
-      // Mark before applying damage. Every distinct NPC projectile gets its
-      // own damage event, even if several hit a stationary player in one
-      // frame; only this same projectile is prevented from hitting twice.
-      projectile.setData('hitResolved', true);
-      target.takeDamage(projectile.getData('damage'));
-      projectile.destroy();
+      contacts.push({ projectile, damage: projectile.getData('damage') });
     });
+
+    // Apply the collected contacts only after iteration is complete. Each
+    // distinct projectile is marked before its damage is applied, so it can
+    // never hit twice while every bullet in the collected frame is honored.
+    for (const { projectile, damage } of contacts) {
+      if (!projectile.active || projectile.getData('hitResolved')) continue;
+      projectile.setData('hitResolved', true);
+      target.takeDamage(damage);
+      projectile.destroy();
+    }
   }
 
   destroyProjectile(projectile) { projectile.destroy(); }

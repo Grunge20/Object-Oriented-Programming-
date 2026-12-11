@@ -262,3 +262,48 @@ The latest DeveloperAgent.log accurately describes the source changes: 1000 ms p
 ### Overall verdict
 
 PASS on static implementation and developer-intent alignment. All original requirements and the latest Gameplay Updates are represented in the source. Runtime validation remains pending.
+
+## 2026-12-10 Evaluator Audit — NPC Cooldown, Burning Potato, and Stationary Damage
+
+### Scope and method
+
+Inspected the current `CodingAgent/DevelopmentDoc.md`, `CodingAgent/DeveloperAgent.log`, `CodingAgent/game.js`, `CodingAgent/index.html`, and all files in `CodingAgent/assets`. No source files were modified. This evaluation was appended only to this log.
+
+### Requirement evaluation
+
+| Requirement | Result | Evidence |
+|---|---|---|
+| NPC has a cooldown/firing interval | PASS | `NPC_SPECIAL_INTERVAL` is `2500`; `NPC.update()` fires only when `time.now >= nextSprayAt` and then advances `nextSprayAt` by that interval. |
+| NPC ability gives the player time to escape | PASS statically | Each wave is separated by 2500 ms, NPC projectiles use speed `85`, and the spray remains fixed/non-tracking. |
+| Player special uses a burning potato sprite | PASS | `preload()` loads `assets/burning-potato.png`; `Character.createProjectile()` creates player projectiles with the `burning-potato` texture. |
+| NPC special uses blue balls | PASS | NPC spray projectiles use the generated `projectile` texture and are tinted `NPC_COLOR` (`0x3986e8`). |
+| Player special cooldown remains 1 second | PASS | `ATTACK_COOLDOWN` is exactly `1000`; `canAttack()` checks `attackReadyAt`, and projectile creation sets the next ready time using that constant. |
+| Player projectiles damage only the NPC | PASS | Player projectiles are placed in `playerProjectiles`, tagged `team: 'player'`, and resolved only against `this.npc` with damage `10`. |
+| NPC projectiles damage only the player | PASS | NPC projectiles are placed in `npcProjectiles`, tagged `team: 'npc'`, and resolved only against `this.player` with damage `1`. |
+| Player/NPC projectiles do not cancel each other | PASS | Separate groups are used and only projectile-to-wall colliders are registered; no projectile-to-projectile collider or cross-group resolution exists. |
+| Standing still does not create damage immunity | PASS statically | `resolveTeamHits()` collects every distinct contact in `contacts` before applying damage or destroying any projectile. Each projectile has its own `hitResolved` guard, so multiple bullets contacting a stationary character can each apply damage once. |
+| Contact collection occurs before destruction | PASS | The source explicitly performs a group iteration that only pushes contacts, followed by a separate loop that marks, damages, and destroys projectiles. |
+| Reliable hit registration is preserved | PASS statically | Current-position and swept previous-to-current-position checks are used for each projectile before adding a contact. |
+| Original character/game requirements remain present | PASS | `Character` is the base class; `Player` and `NPC` inherit from it; both have 100 HP; movement, wall/character collision, game-over, and restart behavior remain implemented. |
+
+### Asset inspection
+
+PASS. The following required assets exist and are readable PNG files:
+
+- `assets/potato-player.png`
+- `assets/ogre-npc.png`
+- `assets/burning-potato.png`
+
+### Developer-log alignment
+
+PASS. The latest DeveloperAgent.log entry accurately describes the current implementation: a 2500 ms NPC interval, burning-potato player projectiles, blue NPC balls, contact collection before damage/destruction, independent per-projectile damage, separate groups, and the 1000 ms player cooldown.
+
+### Limitations
+
+- Browser runtime testing was not available because no browser or JavaScript runtime is installed in this environment.
+- Phaser is loaded from jsDelivr, so a browser smoke test requires network access.
+- Static inspection cannot independently verify visual appearance, keyboard focus, exact in-browser timing, or collision behavior under real frame updates.
+
+### Overall verdict
+
+PASS on static implementation and developer-intent alignment. All newly requested requirements and the prior game requirements are represented in the current source and assets. Runtime validation remains pending.

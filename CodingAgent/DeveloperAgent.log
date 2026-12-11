@@ -89,3 +89,18 @@
 - `git diff --check` passed after the latest gameplay changes.
 - Reviewed the source for the exact 1000 ms player cooldown, 1250 ms NPC firing interval, wider spray offsets, separated projectile groups, and deterministic player-to-NPC hit handling.
 - Browser runtime testing remains dependent on serving `CodingAgent` locally with a browser and loading Phaser from the CDN.
+
+## 2026-12-10 Latest Gameplay Updates
+
+- Added `assets/burning-potato.png` to Phaser `preload()` and changed player projectiles to use that projectile sprite instead of the generated generic circle. NPC projectiles remain generated blue balls.
+- Added a real `NPC_SPECIAL_INTERVAL` of `2500 ms`. NPC spray waves remain wide and non-tracking, but now have a clear escape window between waves.
+- Fixed the recurring stationary-character damage bug by collecting all projectile contacts before applying damage or destroying projectiles. This avoids mutating a Phaser group during iteration and prevents neighboring bullets from being skipped.
+- Preserved separate player/NPC projectile groups, per-projectile `hitResolved` protection, the player’s 1000 ms cooldown, and swept player-shot hit detection.
+
+## Verification
+
+- Confirmed the burning-potato asset exists and is preloaded and used by player projectiles.
+- Confirmed NPC blue-ball projectiles still use the generated `projectile` texture and the widened spray.
+- Confirmed the NPC interval is exactly `2500 ms` and the player cooldown remains `1000 ms`.
+- Confirmed contact collection completes before any projectile damage or destruction occurs.
+- Ran `git diff --check` and reviewed the changed source statically. Browser runtime testing remains dependent on serving `CodingAgent` locally with a browser and loading Phaser from the CDN.

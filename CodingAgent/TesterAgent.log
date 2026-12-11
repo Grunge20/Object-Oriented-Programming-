@@ -67,6 +67,31 @@ Runtime limitations:
 
 Tester Agent did not modify source files. This appended section is the only updated artifact.
 
+## Tester Agent Report — Burning-potato and NPC cooldown validation
+
+Date: 2026-12-10
+Scope: CodingAgent/DevelopmentDoc.md, CodingAgent/index.html, CodingAgent/game.js, and CodingAgent/assets/*.png
+
+Result: STATIC CHECKS PASSED; JAVASCRIPT/BROWSER RUNTIME TESTING UNAVAILABLE.
+
+Checks performed:
+- `git diff --check`: PASS (exit 0).
+- HTML parsing: PASS. `index.html` parsed successfully with Python's `html.parser`.
+- Burning potato assertions: PASS. `burning-potato.png` is preloaded and Player projectiles use the `burning-potato` texture key.
+- NPC cooldown assertion: PASS. `NPC_SPECIAL_INTERVAL` is exactly `2500` ms.
+- Contact collection ordering: PASS. Within `resolveTeamHits`, all contacts are collected before projectile destruction.
+- Per-projectile hit guard: PASS. `hitResolved` is checked and set before damage, preventing repeated damage from one projectile.
+- Distinct projectile groups: PASS. Player and NPC projectiles use separate groups and team-specific hit resolution; no projectile-versus-projectile collider or overlap is registered.
+- Controls: PASS. Arrow-key cursors, explicit W/A/S/D mapping, and Space attack input are configured.
+- Player cooldown: PASS. `ATTACK_COOLDOWN` is exactly `1000` ms.
+- Asset readability: PASS. `burning-potato.png` is a valid non-empty 1536 x 1024 PNG; `potato-player.png` and `ogre-npc.png` are valid non-empty 1254 x 1254 PNGs.
+
+Runtime limitations:
+- No Node.js or browser executable is installed, so JavaScript execution, Phaser rendering, keyboard input, projectile trajectories, collision timing, repeated stationary-target damage, and restart behavior could not be exercised interactively.
+- Phaser remains dependent on the online jsDelivr CDN when run in a browser.
+
+Tester Agent did not modify source files. This appended section is the only updated artifact.
+
 ## Tester Agent Report — Latest gameplay-update validation
 
 Date: 2026-12-10
