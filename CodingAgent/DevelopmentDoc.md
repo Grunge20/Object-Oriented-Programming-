@@ -3,6 +3,8 @@
 ## Purpose
 Create a bullet hell game, where the user fights an NPC. The player starts with 25 HP and the NPC has 100 HP. The style of the bullet hell game should be reminiscent of Binding of Isaac or Brotato. Create a fighting stage for the user and NPC to fight in. The player can move by using the arrow keys or W,A,S,D. Space fires a visible burning potato projectile. The NPC shoots blue balls that the user must dodge. The player is a potato sprite and the NPC is an ogre sprite. The burning potato attack deals 5 damage initially and has a cooldown of 1 second. Defeating the NPC opens a three-card upgrade selection; only the player's death ends the run and shows the final RESTART screen.
 
+Our setting should be a farm, in which a innocent Potato is using his burning potato special attack to defeat the endless horde of nasty Ogre's who threatens his home. Each wave he gets stronger and stronger but the incoming Ogre gets stronger as well. The game only ends after our Potato player is defeated and the Ogre's successfully eat him. 
+
 ## Design
 Use phaser for the development https://phaser.io/oss/examples/v4.1.0/games
 
