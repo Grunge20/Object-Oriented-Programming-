@@ -59,6 +59,21 @@
 - Reviewed the updated source for player projectile normalization, NPC spray speed, per-projectile hit resolution, multi-projectile damage, and guaranteed alpha restoration.
 - Browser runtime testing remains dependent on serving `CodingAgent` locally with a browser and loading Phaser from the CDN.
 
+## No-invulnerability damage fix
+
+- Removed the alpha-based damage flash from `Character.takeDamage()`.
+- Characters now remain at alpha `1` throughout gameplay and use a brief tint-only hit effect.
+- No target-wide damage cooldown, invulnerability timer, or temporary damage immunity is used.
+- Preserved `hitResolved` solely as a per-projectile guard so one projectile cannot damage the same target twice.
+- Contact collection still completes before damage is applied or projectiles are destroyed, allowing consecutive distinct projectiles and multiple same-frame contacts to call `takeDamage()` immediately.
+
+## Verification
+
+- Confirmed `game.js` contains no alpha tween or alpha reduction in damage handling.
+- Confirmed damage handling has no target-wide cooldown or immunity check.
+- Confirmed the only hit protection is the projectile-level `hitResolved` guard.
+- Ran `git diff --check` and static source checks.
+
 ## Bullet-hell projectile update
 
 - Reduced NPC projectile speed from 155 to 85 so the spray is substantially slower and more readable for dodging.
@@ -102,5 +117,36 @@
 - Confirmed the burning-potato asset exists and is preloaded and used by player projectiles.
 - Confirmed NPC blue-ball projectiles still use the generated `projectile` texture and the widened spray.
 - Confirmed the NPC interval is exactly `2500 ms` and the player cooldown remains `1000 ms`.
+
+## Documentation alignment follow-up
+
+- Aligned `NPC_SPECIAL_INTERVAL` to the `3000 ms` cooldown required by the current `DevelopmentDoc.md`.
 - Confirmed contact collection completes before any projectile damage or destruction occurs.
 - Ran `git diff --check` and reviewed the changed source statically. Browser runtime testing remains dependent on serving `CodingAgent` locally with a browser and loading Phaser from the CDN.
+
+## 2026-12-10 Projectile visibility fix
+
+- Re-read the latest Gameplay Updates section and fixed the player projectile render path in `game.js`.
+- Player burning-potato shots now explicitly display at 42x30 pixels, regardless of the 1536x1024 source image dimensions.
+- Added a centered 14-pixel-radius circular physics body, depth 30, explicit alpha/visibility, and a 3000 ms lifetime so the projectile is visible after Space is pressed and remains readable in the arena.
+- Player projectiles are positioned at the player's current coordinates before velocity is assigned, and the existing previous-position/swept-path hit detection remains intact.
+- NPC blue-ball projectiles were left unchanged.
+
+## Verification
+
+- Confirmed the player projectile uses the burning-potato texture, explicit 42x30 display size, explicit circular body, visible render depth, player-position spawn, and readable lifetime.
+- Preserved the 1000 ms player cooldown, 10 damage, separate projectile groups, and deterministic swept hit detection.
+- `git diff --check` and static source checks passed. Browser runtime testing remains dependent on serving `CodingAgent` locally with a browser and loading Phaser from the CDN.
+
+## 2026-12-10 Decisive swept-circle projectile fix
+
+- Replaced the remaining Phaser rectangle/line hit test in `FightScene.resolveTeamHits()` with a swept-circle collision calculation.
+- Each projectile now tests the full segment from its previous position to its current position against the target body center. The hit threshold combines the projectile radius with a generous character hit radius, preventing tunneling and edge-contact misses for both moving and stationary characters.
+- Contacts are collected for the entire projectile group before any damage is applied or any projectile is destroyed. Each projectile keeps its `hitResolved` guard, while every distinct simultaneous contact is honored.
+- Preserved separate player/NPC projectile groups and team targeting, burning-potato visibility, 10-damage player shots with a 1000 ms cooldown, and 1-damage NPC blue-ball shots with a 3000 ms special cooldown.
+
+## Verification
+
+- Confirmed the source no longer uses `Phaser.Geom.Rectangle` or `Phaser.Geom.Line` for projectile hit detection.
+- Ran static gameplay assertions and `git diff --check` after the replacement.
+- Browser runtime testing remains dependent on serving `CodingAgent` locally with a browser and loading Phaser from the CDN.

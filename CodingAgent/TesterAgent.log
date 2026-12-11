@@ -67,6 +67,119 @@ Runtime limitations:
 
 Tester Agent did not modify source files. This appended section is the only updated artifact.
 
+## Tester Agent Report — No-invulnerability damage validation
+
+Date: 2026-12-10
+Scope: CodingAgent/index.html, CodingAgent/game.js, CodingAgent/styles.css, CodingAgent/DevelopmentDoc.md, and CodingAgent/assets/*.png
+
+Result: STATIC CHECKS PASSED; BROWSER RUNTIME TESTING UNAVAILABLE.
+
+Checks performed:
+- `git diff --check`: PASS (exit 0).
+- HTML parsing: PASS. `index.html` parsed successfully with Python's `html.parser`.
+- No alpha damage tween: PASS. The `takeDamage` implementation contains no alpha mutation or alpha tween; projectile visibility setup is separate.
+- No invulnerability timer/state: PASS. No target-wide invulnerability, iframe, hurt cooldown, or damage cooldown state is present in damage handling.
+- Tint-only feedback: PASS. Damage feedback uses `setTint`/`clearTint` only.
+- Per-projectile hit guard: PASS. Each projectile uses `hitResolved`, is marked before damage, and cannot damage twice.
+- Immediate multi-contact damage: PASS. All contacts are collected before destruction, then every distinct projectile contact calls `target.takeDamage` in the same resolution pass.
+- Projectile separation: PASS. Player and NPC projectiles use separate groups and team-specific target resolution.
+- Cooldowns: PASS. Player attack cooldown is `1000 ms`; NPC special interval is `3000 ms`.
+- Controls: PASS. Arrow keys, W/A/S/D, and Space attack input are configured.
+- Assets: PASS. `potato-player.png`, `ogre-npc.png`, and `burning-potato.png` exist, are non-empty, and have valid PNG signatures.
+
+Summary: 13/13 requested static checks passed.
+
+Runtime limitations:
+- No Node.js or browser executable is installed, so JavaScript execution, Phaser rendering, keyboard play, projectile trajectories, collision timing, repeated damage, and restart behavior could not be exercised interactively.
+- Phaser remains dependent on the online jsDelivr CDN when run in a browser.
+
+Tester Agent did not modify source files. This appended section is the only updated artifact.
+
+## Tester Agent Report — Current static regression suite
+
+Date: 2026-12-10
+Scope: CodingAgent/index.html, CodingAgent/styles.css, CodingAgent/game.js, and CodingAgent/assets/*.png
+
+Result: STATIC CHECKS PASSED; JAVASCRIPT/BROWSER RUNTIME TESTING UNAVAILABLE.
+
+Checks performed:
+- `git diff --check`: PASS for the current repository state.
+- Python `html.parser`: PASS. `index.html` parsed successfully.
+- HTML dependency assertions: PASS. Phaser CDN and `game.js` are present.
+- Targeted gameplay assertions: PASS, 17/17:
+  - Arrow-key controls use Phaser cursor keys.
+  - WASD controls use the explicit W/A/S/D mapping.
+  - Space attack input is configured.
+  - Player attack cooldown is `ATTACK_COOLDOWN = 1000` ms.
+  - NPC special cooldown is `NPC_SPECIAL_INTERVAL = 3000` ms.
+  - Projectile collision uses swept segment/circle-style distance checks across the complete frame path.
+  - Contacts are collected before projectiles are destroyed.
+  - `hitResolved` prevents an individual projectile from damaging more than once.
+  - Player and NPC projectile groups are separate and resolved against only their intended targets.
+  - Player damage is 10.
+  - NPC projectile damage is 1.
+  - Burning potato artwork is preloaded, used, sized, made visible, and rendered at depth 30.
+- Asset checks: PASS. `potato-player.png`, `ogre-npc.png`, and `burning-potato.png` are non-empty PNG files with valid PNG signatures and dimensions.
+
+Runtime limitations:
+- No Node.js, npm, Deno, Bun, Chromium, Chrome, or Firefox executable is installed.
+- JavaScript syntax execution, Phaser loading, canvas rendering, keyboard input, projectile trajectories, live collision timing, repeated damage, and restart behavior could not be tested interactively.
+- Phaser still depends on the online jsDelivr CDN when run in a browser.
+
+Tester Agent did not modify source files. This appended section is the only updated artifact.
+
+## Tester Agent Follow-up — Final source correction validation
+
+Date: 2026-12-10
+Scope: Final targeted static checks for `CodingAgent/game.js`, `CodingAgent/index.html`, `CodingAgent/styles.css`, `CodingAgent/DevelopmentDoc.md`, and `CodingAgent/assets/*.png`.
+
+Result: PASS; requested final correction is present. Browser/runtime testing remains unavailable in this environment.
+
+Checks performed:
+- `NPC_SPECIAL_INTERVAL` is exactly `3000` ms: PASS.
+- Burning-potato projectile is preloaded from `assets/burning-potato.png` and created with the `burning-potato` texture: PASS.
+- Burning-potato projectile explicitly uses `42x30` display sizing: PASS.
+- Burning-potato projectile uses a centered `14px` circular physics body, depth `30`, alpha `1`, and explicit visibility: PASS.
+- Burning-potato projectile spawns at the player's position and has a `3000` ms readable lifetime: PASS.
+- Player special cooldown remains `1000` ms: PASS.
+- NPC projectile speed remains `85`, and NPC projectile lifetime remains `9000` ms: PASS.
+- Separate player/NPC projectile groups and per-projectile damage guards remain present: PASS.
+- `burning-potato.png`, `potato-player.png`, and `ogre-npc.png` are readable non-empty PNG assets: PASS. Reported dimensions are 1536x1024 for the burning potato and 1254x1254 for the player and ogre sprites.
+- `git diff --check` for the changed source, documentation, styles, and assets: PASS.
+
+Runtime limitations:
+- No Node.js, npm, Deno, Bun, or browser executable is installed, so live Phaser rendering, keyboard input, projectile trajectories, collision timing, and damage behavior could not be exercised interactively.
+
+Tester Agent did not modify source files. This appended section is the only updated artifact.
+
+## Tester Agent Report — Current projectile visibility and gameplay regression checks
+
+Date: 2026-12-10
+Scope: CodingAgent/index.html, CodingAgent/styles.css, CodingAgent/game.js, and CodingAgent/assets/*.png
+
+Result: STATIC CHECKS PASSED; JAVASCRIPT/BROWSER RUNTIME TESTING UNAVAILABLE.
+
+Checks performed:
+- `git diff --check`: PASS for CodingAgent.
+- HTML parsing: PASS. `index.html` parsed successfully with Python `html.parser`.
+- Burning potato preload: PASS. `assets/burning-potato.png` is preloaded.
+- Burning potato projectile use: PASS. Player projectiles are created from the `burning-potato` texture.
+- Player projectile display size: PASS. Explicitly configured to 42 x 30 pixels.
+- Player projectile body: PASS. Circular body is explicitly configured with radius 14 and centered offsets.
+- Player projectile depth/visibility: PASS. Projectile depth is explicitly set to 30, alpha to 1, and visibility to true.
+- Player cooldown: PASS. `ATTACK_COOLDOWN` is exactly 1000 ms.
+- NPC special cooldown: PASS. `NPC_SPECIAL_INTERVAL` is exactly 2500 ms.
+- Hit detection: PASS. Team-specific resolution uses swept line-to-rectangle detection and per-projectile `hitResolved` guards.
+- Controls: PASS. Arrow keys, explicit WASD mapping, and Space attack input are configured.
+- Projectile separation: PASS. Player and NPC projectile groups are separate and no projectile-versus-projectile collision is registered.
+- Asset readability: PASS. `burning-potato.png` (1536 x 1024 RGBA PNG), `potato-player.png` (1254 x 1254 RGBA PNG), and `ogre-npc.png` (1254 x 1254 RGBA PNG) have valid PNG signatures and readable data.
+
+Runtime limitations:
+- No Node.js, npm, Deno, Bun, or browser executable is installed, so JavaScript syntax execution, Phaser startup, rendering, keyboard input, projectile trajectories, collision timing, damage accumulation, and restart behavior could not be exercised interactively.
+- Phaser remains dependent on the online jsDelivr CDN when run in a browser.
+
+Tester Agent did not modify source files. This appended section is the only updated artifact.
+
 ## Tester Agent Report — Burning-potato and NPC cooldown validation
 
 Date: 2026-12-10

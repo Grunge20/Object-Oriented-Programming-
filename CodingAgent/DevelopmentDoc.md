@@ -25,6 +25,13 @@ Create a generic class which the NPC and playable character inherit from.
 The player should be able to attack the NPC and try to deal damage to him 
 The player should be able to move around the fighting stage
 
+### Gameplay Updates
+- Projectile sprites must be visibly scaled to bullet size in the arena, regardless of the source image dimensions.
+- The player’s burning-potato projectile must be visible after pressing Space and remain compatible with player hit detection.
+- Special-attack collision must use swept projectile paths and process all contacts before destroying projectiles, so neither moving nor stationary characters can intermittently ignore valid hits.
+- Characters must have no post-hit invulnerability window; consecutive distinct projectiles must reduce HP immediately. Hit feedback must not hide or fade the character in a way that suggests invulnerability.
+- The burning-potato source image is 1536x1024, so player projectiles must explicitly render at approximately 42x30 pixels, use a small matching circular physics body, render above the arena, spawn at the player's position, and remain visible for a readable lifetime. They must not render at native image size.
+
 
 ## 3 agents
 Separate your tasks into roles that are executed by separate agents: 
@@ -39,4 +46,4 @@ Evaluator Agent vets whether the intention of the Developer via the log matches 
 Tester Agent runs and test the code and outputs it to a log.
 
 ## Validation
-The purpose of the log is to have a Human in the loop and vet whether all agents are functioning with respect to this doc. 
+The purpose of the log is to have a Human in the loop and vet whether all agents are functioning with respect to this doc.

@@ -8,11 +8,15 @@ const NPC_COLOR = 0x3986e8;
 const DAMAGE = 10;
 const ATTACK_COOLDOWN = 1000;
 const PLAYER_PROJECTILE_SPEED = 520;
+const PLAYER_PROJECTILE_WIDTH = 42;
+const PLAYER_PROJECTILE_HEIGHT = 30;
+const PLAYER_PROJECTILE_BODY_RADIUS = 14;
+const PLAYER_PROJECTILE_LIFETIME = 3000;
 // Slow, readable bullet-hell speed so the player has time to see and dodge.
 const NPC_PROJECTILE_SPEED = 85;
 const NPC_PROJECTILE_LIFETIME = 9000;
 // Space out complete spray waves so the player has a real escape window.
-const NPC_SPECIAL_INTERVAL = 2500;
+const NPC_SPECIAL_INTERVAL = 3000;
 
 class Character extends Phaser.Physics.Arcade.Sprite {
   constructor(scene, x, y, color, name, textureKey) {
@@ -48,18 +52,12 @@ class Character extends Phaser.Physics.Arcade.Sprite {
     if (this.isDefeated) return;
     this.hp = Math.max(0, this.hp - amount);
     this.scene.updateHud();
-    // A hit can arrive while the previous flash is still running. Kill the
-    // old tween and explicitly restore full opacity when the new one ends so
-    // the potato/ogre can never remain transparent.
-    this.scene.tweens.killTweensOf(this);
-    this.setAlpha(1);
-    this.scene.tweens.add({
-      targets: this,
-      alpha: 0.3,
-      duration: 80,
-      yoyo: true,
-      repeat: 2,
-      onComplete: () => this.setAlpha(1),
+    // Hit feedback is tint-only. Alpha never changes, so this is visual
+    // feedback rather than an invulnerability or target-wide damage timer.
+    this.clearTint();
+    this.setTint(0xffd166);
+    this.scene.time.delayedCall(90, () => {
+      if (!this.isDefeated) this.clearTint();
     });
     if (this.hp === 0) {
       this.isDefeated = true;
@@ -70,10 +68,19 @@ class Character extends Phaser.Physics.Arcade.Sprite {
   }
 
   createProjectile(target, projectileColor, damage = DAMAGE) {
+    // The source art is 1536x1024, so always configure the fired sprite in
+    // world-sized pixels. Never allow the texture's native dimensions to
+    // determine the projectile's rendered or physics size.
     const projectile = this.scene.playerProjectiles.create(this.x, this.y, 'burning-potato');
-    projectile.setTint(projectileColor);
-    projectile.setDisplaySize(38, 38);
-    projectile.setCircle(12);
+    projectile.setPosition(this.x, this.y);
+    projectile.setDisplaySize(PLAYER_PROJECTILE_WIDTH, PLAYER_PROJECTILE_HEIGHT);
+    projectile.setCircle(PLAYER_PROJECTILE_BODY_RADIUS, 7, 1);
+    projectile.setDepth(30);
+    projectile.setAlpha(1);
+    projectile.setVisible(true);
+    // Keep the color argument part of the shared attack API without tinting
+    // away the burning-potato artwork's visible flames.
+    void projectileColor;
     projectile.setData('owner', this);
     projectile.setData('team', 'player');
     projectile.setData('damage', damage);
@@ -84,7 +91,7 @@ class Character extends Phaser.Physics.Arcade.Sprite {
     const direction = new Phaser.Math.Vector2(target.x - this.x, target.y - this.y).normalize();
     projectile.body.setVelocity(direction.x * PLAYER_PROJECTILE_SPEED, direction.y * PLAYER_PROJECTILE_SPEED);
     this.attackReadyAt = this.scene.time.now + ATTACK_COOLDOWN;
-    this.scene.time.delayedCall(2200, () => {
+    this.scene.time.delayedCall(PLAYER_PROJECTILE_LIFETIME, () => {
       if (projectile.active) projectile.destroy();
     });
     return projectile;
@@ -261,27 +268,39 @@ class FightScene extends Phaser.Scene {
       if (!target || target.isDefeated || !target.body) return;
 
       // Resolve hits ourselves instead of relying on Arcade overlap ordering.
-      // Use the projectile's current center and a slightly expanded target
-      // rectangle so fast red shots cannot tunnel through the ogre between
-      // physics steps. Team-specific groups ensure this check can never target
-      // the other projectile group.
-      const projectileRadius = 12;
-      const targetRectangle = new Phaser.Geom.Rectangle(
-        target.body.x - projectileRadius,
-        target.body.y - projectileRadius,
-        target.body.width + projectileRadius * 2,
-        target.body.height + projectileRadius * 2,
-      );
+      // Treat every projectile as a swept circle: checking the complete path
+      // between frames prevents fast shots from tunneling through a target,
+      // while the generous target radius makes contact reliable at sprite
+      // edges. This intentionally avoids Phaser's rectangle/line geometry
+      // helpers, whose edge cases caused intermittent missed hits.
+      const projectileRadius = Number.isFinite(projectile.body?.halfWidth)
+        ? projectile.body.halfWidth
+        : 12;
+      const targetRadius = Math.max(target.body.width, target.body.height) / 2 + 12;
+      const hitRadius = projectileRadius + targetRadius;
       const previousX = projectile.getData('previousX');
       const previousY = projectile.getData('previousY');
-      const projectilePath = new Phaser.Geom.Line(
-        Number.isFinite(previousX) ? previousX : projectile.x,
-        Number.isFinite(previousY) ? previousY : projectile.y,
-        projectile.x,
-        projectile.y,
-      );
-      const hit = Phaser.Geom.Rectangle.Contains(targetRectangle, projectile.x, projectile.y)
-        || Phaser.Geom.Intersects.LineToRectangle(projectilePath, targetRectangle);
+      const startX = Number.isFinite(previousX) ? previousX : projectile.x;
+      const startY = Number.isFinite(previousY) ? previousY : projectile.y;
+      const targetX = target.body.center.x;
+      const targetY = target.body.center.y;
+      const segmentX = projectile.x - startX;
+      const segmentY = projectile.y - startY;
+      const segmentLengthSquared = segmentX * segmentX + segmentY * segmentY;
+      const targetOffsetX = targetX - startX;
+      const targetOffsetY = targetY - startY;
+      const projection = segmentLengthSquared === 0
+        ? 0
+        : Phaser.Math.Clamp(
+          (targetOffsetX * segmentX + targetOffsetY * segmentY) / segmentLengthSquared,
+          0,
+          1,
+        );
+      const closestX = startX + segmentX * projection;
+      const closestY = startY + segmentY * projection;
+      const distanceX = targetX - closestX;
+      const distanceY = targetY - closestY;
+      const hit = distanceX * distanceX + distanceY * distanceY <= hitRadius * hitRadius;
       projectile.setData('previousX', projectile.x);
       projectile.setData('previousY', projectile.y);
       if (!hit) return;

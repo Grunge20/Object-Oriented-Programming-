@@ -307,3 +307,235 @@ PASS. The latest DeveloperAgent.log entry accurately describes the current imple
 ### Overall verdict
 
 PASS on static implementation and developer-intent alignment. All newly requested requirements and the prior game requirements are represented in the current source and assets. Runtime validation remains pending.
+
+## 2026-12-10 Evaluator Audit — Burning Potato Visibility and NPC 3-Second Cooldown
+
+### Scope and method
+
+Inspected `CodingAgent/DevelopmentDoc.md`, `CodingAgent/DeveloperAgent.log`, `CodingAgent/game.js`, `CodingAgent/index.html`, and all files in `CodingAgent/assets`. No source files, assets, or documentation were modified by this evaluation; this report was appended only to the evaluator log.
+
+### Latest visibility requirement
+
+| Requirement | Result | Evidence |
+|---|---|---|
+| Burning potato asset exists and is preloaded | PASS | `assets/burning-potato.png` exists as a readable 1536x1024 RGBA PNG, and `preload()` loads it under the `burning-potato` key. |
+| Player projectiles use burning potato art | PASS | `createProjectile()` creates from `this.scene.playerProjectiles` using the `burning-potato` texture. |
+| Projectile is explicitly scaled | PASS | `setDisplaySize(PLAYER_PROJECTILE_WIDTH, PLAYER_PROJECTILE_HEIGHT)` uses explicit `42x30` dimensions. |
+| Physics body is centered and sized | PASS | `setCircle(14, 7, 1)` creates a 14px-radius circular body centered within the 42x30 display area. |
+| Projectile renders above the arena and remains visible | PASS | `setDepth(30)`, `setAlpha(1)`, and `setVisible(true)` are explicitly applied. |
+| Spawn, timeout, and hit behavior | PASS statically | The projectile spawns at `this.x, this.y`, is given a `3000 ms` lifetime, stores previous coordinates, and uses swept current/previous-position collision checks against the NPC. A successful contact applies damage and destroys that projectile. |
+
+### Prior requirements
+
+| Requirement | Result | Evidence |
+|---|---|---|
+| Phaser game, arena, reusable character model | PASS | `Phaser.Game` and `FightScene` are present; `Player` and `NPC` both extend `Character`. |
+| Player and NPC sprites | PASS | `potato-player.png` and `ogre-npc.png` exist, are preloaded, and are used by the corresponding subclasses. |
+| 100 HP and game-over/restart | PASS | `Character` initializes 100 HP; defeat clamps HP, pauses the scene, and creates an interactive restart control. |
+| Player movement and attack | PASS | Arrow keys/WASD are configured; Space creates a player projectile with damage 10 and a 1000 ms cooldown. |
+| Player/NPC projectile separation | PASS | Separate projectile groups and team-specific hit resolution prevent projectiles from canceling each other or damaging the wrong character. |
+| NPC blue spray and damage | PASS | NPC projectiles use the generated `projectile` texture tinted blue, have damage 1, fixed non-tracking spray directions, and support multiple independent hits on a stationary player through contact collection before destruction. |
+| NPC special cooldown as documented | **FAIL** | `DevelopmentDoc.md` explicitly requires a 3-second CD, but `game.js` defines `NPC_SPECIAL_INTERVAL = 2500`. The code currently allows one spray wave every 2.5 seconds, not every 3 seconds. |
+| Developer log alignment | PARTIAL | The latest developer-log entry accurately documents the 2500 ms implementation and visibility changes, but that implementation conflicts with the current Development Doc's 3-second cooldown requirement. |
+
+### Asset inspection
+
+PASS. All three required PNG assets exist and are readable: `potato-player.png`, `ogre-npc.png`, and `burning-potato.png`.
+
+### Limitations
+
+- Browser runtime testing was unavailable because no browser or JavaScript runtime is installed. Static inspection cannot independently verify the visual appearance, keyboard focus, exact in-browser timing, or collision behavior under real frame updates.
+- Phaser is loaded from jsDelivr, so runtime testing requires network access.
+
+## 2026-12-10 Final Evaluator Audit — Swept-Circle Reliability (Final)
+
+Inspected the current `DevelopmentDoc.md`, `game.js`, `DeveloperAgent.log`, `index.html`, and required assets. No source files or assets were modified by this evaluation.
+
+### Projectile damage system
+
+- **Whole projectile path:** PASS. Each shot stores its previous position and checks the complete previous-to-current segment against the target center, preventing tunneling.
+- **Generous threshold:** PASS. The collision radius combines the projectile radius with the target body radius plus a 12px margin.
+- **Collect before destroy:** PASS. Contacts are gathered across the whole group before any damage or projectile destruction occurs.
+- **Multiple simultaneous contacts:** PASS. Distinct projectiles can each damage a stationary target in the same update.
+- **One hit per projectile:** PASS. `hitResolved` is checked and set before damage, then the projectile is destroyed.
+- **Correct team targeting:** PASS. Player shots resolve only against the NPC; NPC shots resolve only against the player; there is no projectile-to-projectile collider.
+
+### Other requirements
+
+- **Burning potato:** PASS. It is preloaded and used by player shots with explicit `42x30` rendering, a centered 14px-radius body, depth 30, visibility, player-position spawn, and a 3000ms lifetime.
+- **Cooldowns and damage:** PASS. Player shots deal 10 damage with a 1000ms cooldown. NPC shots deal 1 damage and spray waves use the documented 3000ms interval.
+- **Sprites and inheritance:** PASS. Potato and ogre assets are used, and both subclasses inherit from `Character`.
+- **Movement and collision:** PASS. Arrow keys and W/A/S/D are configured, with character and arena-wall colliders.
+- **Game over/restart:** PASS. Zero HP stops and pauses the game, displays the game-over state, and exposes an interactive restart control.
+
+### Final verdict
+
+**PASS on static implementation and developer-intent alignment.** The recurring intermittent-damage issue is addressed by swept-circle path checks, a generous combined-radius threshold, contact collection before destruction, simultaneous-contact handling, per-projectile hit protection, and strict team targeting. Runtime behavior still requires a local browser smoke test because no browser or JavaScript runtime is available here.
+
+## 2026-12-10 Final Evaluator Audit — No Post-Hit Invulnerability
+
+### Scope and method
+
+Inspected the current `DevelopmentDoc.md`, latest `DeveloperAgent.log`, and `game.js`. No source files, assets, or documentation were modified by this evaluation; only this final evaluation was appended.
+
+### Required no-invulnerability behavior
+
+| Requirement | Result | Evidence |
+|---|---|---|
+| No post-hit invulnerability window | PASS | `Character.takeDamage()` checks only `isDefeated`; it has no target-wide damage timer, immunity flag, last-hit timestamp, or hit cooldown. |
+| Character alpha remains 1 | PASS | Damage handling does not call `setAlpha()` or animate alpha. Player and NPC characters retain their normal alpha; hit feedback uses tint only. |
+| Tint-only hit feedback | PASS | `takeDamage()` clears and applies a short tint, then clears the tint after 90ms. No fading, hiding, or transparency is used. |
+| Distinct projectiles immediately reduce HP | PASS | `resolveTeamHits()` collects all valid contacts before destruction, then calls `target.takeDamage(damage)` for each active distinct projectile in the same update. |
+| Same projectile cannot hit repeatedly | PASS | `hitResolved` is the only projectile hit guard: it is checked during collection and set immediately before damage in the application loop. |
+| Same-projectile guard does not block other projectiles | PASS | `hitResolved` is stored per projectile, not on the target or character, so separate contacts can each apply damage immediately. |
+| Projectile targeting remains separated | PASS | Player projectiles resolve only against the NPC and NPC projectiles only against the player; no projectile-to-projectile collider exists. |
+
+### Prior requirements
+
+- **Purpose/style:** PASS. Phaser bullet-hell arena, player and NPC each start at 100 HP, movement, shooting, game-over, and restart are represented.
+- **Character structure:** PASS. `Player` and `NPC` inherit from the reusable `Character` class.
+- **Movement/collision:** PASS. Arrow keys and W/A/S/D control the player; character and wall colliders are present.
+- **Player attack:** PASS. Space fires the visible burning-potato projectile; it deals 10 damage and has a 1000ms cooldown.
+- **NPC attack:** PASS. The NPC fires blue, non-tracking spray projectiles in different directions; each deals 1 damage and waves use the documented 3000ms interval.
+- **Projectile reliability:** PASS. Swept-circle path checks, generous hit thresholds, contact collection before destruction, simultaneous-contact processing, and per-projectile guards address tunneling and skipped-contact failures.
+- **Burning potato rendering:** PASS. The player projectile is explicitly rendered at 42x30, uses a centered 14px-radius circular body, depth 30, visible alpha, player-position spawn, and a readable 3000ms lifetime.
+- **Game over/restart:** PASS. Zero HP ends play, pauses physics, shows the game-over screen, and provides an interactive restart control.
+- **Developer intent alignment:** PASS. The latest DeveloperAgent.log accurately describes the no-invulnerability change and matches the current source.
+
+### Limitations
+
+Browser runtime testing remains unavailable because no browser or JavaScript runtime is installed in this environment. A local browser smoke test is still required to independently verify live frame timing, visual tint behavior, keyboard focus, CDN loading, and collision behavior.
+
+### Final verdict
+
+**PASS on static implementation and developer-intent alignment.** The current source contains no post-hit invulnerability behavior. Alpha remains unchanged, damage feedback is tint-only, distinct projectiles can immediately reduce HP, and `hitResolved` is retained solely as a per-projectile repeat-hit guard. All prior DevelopmentDoc requirements are also represented in the implementation.
+
+## 2026-12-10 Final Evaluator Audit — Swept-Circle Reliability
+
+Inspected the current `DevelopmentDoc.md`, `game.js`, `DeveloperAgent.log`, `index.html`, and required assets. No source files or assets were modified by this evaluation.
+
+### Projectile damage verification
+
+- **Whole path:** PASS. `resolveTeamHits()` compares each projectile's previous and current positions and calculates the closest point on the complete segment to the target center, preventing tunneling.
+- **Generous threshold:** PASS. The hit threshold combines the projectile body radius with the target's larger body dimension plus a 12px margin, covering edge contacts.
+- **Collect before destroy:** PASS. All contacts are collected during the group iteration; damage and destruction occur only afterward.
+- **Multiple contacts:** PASS. Distinct projectiles are collected independently and can all damage a stationary target in the same update.
+- **One hit per projectile:** PASS. `hitResolved` is checked and set before damage, then the projectile is destroyed.
+- **Team targeting:** PASS. Player projectiles resolve only against the NPC, NPC projectiles only against the player, and there is no projectile-to-projectile collider.
+
+### Other requirements
+
+- **Burning potato:** PASS. The asset is preloaded and used by player shots, which are explicitly sized `42x30`, given a centered 14px-radius circular body, depth 30, visible alpha, player-position spawn, and a 3000ms lifetime.
+- **Cooldowns and damage:** PASS. Player shots deal 10 damage with a 1000ms cooldown; NPC blue shots deal 1 damage and spray waves use the documented 3000ms interval.
+- **Sprites and structure:** PASS. Potato and ogre assets are preloaded and used; `Player` and `NPC` inherit from `Character`.
+- **Movement and collision:** PASS. Arrow keys and W/A/S/D are configured, with character and wall colliders present.
+- **Game over/restart:** PASS. Zero HP stops and pauses the game, displays the game-over panel, and provides an interactive scene restart.
+
+### Developer-intent alignment and limitations
+
+PASS. The latest developer log accurately describes the swept-circle replacement, contact ordering, per-projectile guard, team separation, burning-potato behavior, and cooldowns found in the source. Browser runtime testing remains unavailable because no browser or JavaScript runtime is installed; visual appearance, focus, live timing, and collision behavior still require a local browser smoke test with CDN access.
+
+### Final verdict
+
+**PASS on static implementation and developer-intent alignment.** The recurring intermittent-damage failure is addressed in the current source by swept-circle path checks, a generous combined-radius threshold, contact collection before destruction, simultaneous-contact handling, one-hit-per-projectile protection, and strict team targeting.
+
+## 2026-12-10 Final Evaluator Audit — Swept-Circle Projectile Reliability
+
+### Scope and method
+
+Inspected the current `DevelopmentDoc.md`, `game.js`, `DeveloperAgent.log`, `index.html`, and required PNG assets. No source files or assets were modified; only this final evaluation was appended to this log.
+
+### Swept-circle damage system
+
+| Requirement | Result | Evidence |
+|---|---|---|
+| Full projectile path is checked | PASS | `resolveTeamHits()` stores each projectile's previous position, compares it with its current position, and computes the closest point on the complete movement segment to the target center. This catches tunneling between frames and stationary overlap. |
+| Projectile and character radii form the hit threshold | PASS | The hit radius is the projectile body radius plus `Math.max(target.body.width, target.body.height) / 2 + 12`, providing a deliberately generous edge-contact margin. |
+| Contacts are collected before destruction | PASS | The first group iteration pushes every valid contact into `contacts`; damage and `projectile.destroy()` occur only in the subsequent loop. Group mutation cannot skip neighboring bullets during collection. |
+| Multiple simultaneous contacts are honored | PASS | Contacts are collected independently for every active projectile before any destruction. Distinct projectiles can each apply their configured damage in the same update, including against a stationary target. |
+| One hit per projectile | PASS | Each projectile is filtered by `hitResolved`, marked `true` immediately before damage, and destroyed after damage. A projectile cannot damage the same target twice. |
+| Correct team targeting | PASS | Player projectiles are resolved only from `playerProjectiles` with team `player` against the NPC; NPC projectiles are resolved only from `npcProjectiles` with team `npc` against the player. No projectile-vs-projectile collider exists. |
+
+### Remaining game requirements
+
+| Requirement | Result | Evidence |
+|---|---|---|
+| Burning potato projectile | PASS | `burning-potato.png` is preloaded and used for player shots; shots explicitly render at `42x30`, use a centered 14px-radius circular body, depth 30, visible alpha, player-position spawn, and a 3000 ms lifetime. |
+| Cooldowns and damage | PASS | Player shots deal 10 damage with a 1000 ms cooldown. NPC spray shots deal 1 damage and the special wave interval is 3000 ms, matching the Development Doc. |
+| Required sprites | PASS | Potato player and ogre NPC assets exist, are preloaded, and are used by `Player` and `NPC`; NPC projectiles use the generated blue-ball texture. |
+| Movement and character collision | PASS | Player supports arrows and explicit W/A/S/D mappings. Arcade colliders cover player/NPC collision and both characters against arena walls. |
+| Reusable character design | PASS | `Player` and `NPC` both extend the generic `Character` class. |
+| Game-over and restart | PASS | Zero HP sets defeat state, stops the defeated character, pauses physics, displays GAME OVER and an interactive RESTART control, and restarts the scene on click. |
+
+### Developer-intent alignment
+
+PASS. The latest `DeveloperAgent.log` entry accurately describes the decisive swept-circle implementation, contact collection ordering, per-projectile guard, team separation, burning-potato behavior, and cooldowns observed in the current source. Earlier historical entries describe superseded values, but the latest source and latest log entry align with the current Development Doc.
+
+### Limitations
+
+- Browser runtime testing was not available because no browser or JavaScript runtime is installed in this environment.
+- Static inspection cannot independently verify visual appearance, keyboard focus, CDN loading, exact frame timing, or collision behavior during live play.
+- Phaser is loaded from jsDelivr, so runtime testing requires network access.
+
+### Final verdict
+
+**PASS on static implementation and developer-intent alignment.** The current swept-circle system checks whole projectile paths, uses a generous combined-radius threshold, collects contacts before destruction, supports multiple simultaneous distinct hits, prevents repeat hits per projectile, and enforces correct team targeting. The burning potato, cooldowns, sprites, movement/collision, game-over, and restart requirements are also represented in the current source.
+
+### Overall verdict
+
+**FAIL pending one source correction.** The burning-potato projectile visibility, sizing, centered physics body, depth, spawn, lifetime, and swept hit behavior all satisfy the latest visibility requirement statically. The current source does not satisfy the documented NPC 3-second cooldown: it uses `2500 ms` and should be changed to `3000 ms` to align implementation with the Development Doc.
+
+## 2026-12-10 Evaluator Follow-up — Corrected NPC Cooldown Verdict
+
+### Scope and method
+
+Rechecked the current `CodingAgent/game.js` against `CodingAgent/DevelopmentDoc.md`. No source files, assets, or documentation were modified during this follow-up; only this corrected verdict was appended to the evaluator log.
+
+### Verification
+
+| Requirement | Result | Evidence |
+|---|---|---|
+| NPC special cooldown is 3 seconds | PASS | `NPC_SPECIAL_INTERVAL` is exactly `3000`; `NPC.update()` fires only when `time.now >= nextSprayAt` and then advances `nextSprayAt` by that interval. |
+| Burning potato asset is preloaded | PASS | `preload()` loads `assets/burning-potato.png` using the `burning-potato` texture key. |
+| Player projectiles use burning potato art | PASS | `createProjectile()` creates from `this.scene.playerProjectiles` with the `burning-potato` texture. |
+| Projectile is explicitly scaled | PASS | `setDisplaySize(PLAYER_PROJECTILE_WIDTH, PLAYER_PROJECTILE_HEIGHT)` uses `42x30` dimensions. |
+| Projectile physics body is small and centered | PASS | `setCircle(PLAYER_PROJECTILE_BODY_RADIUS, 7, 1)` uses a 14px-radius circular body centered within the 42x30 display area. |
+| Projectile is visible above the arena | PASS | Player projectiles explicitly use `setDepth(30)`, `setAlpha(1)`, and `setVisible(true)`. |
+| Projectile spawns and remains readable | PASS | Projectiles spawn at the player's position and remain active for `PLAYER_PROJECTILE_LIFETIME = 3000` ms before cleanup. |
+| Player hit detection remains compatible | PASS | Previous coordinates are stored and swept line-to-rectangle checks supplement current-position checks before applying damage. |
+| Multiple stationary-character contacts are preserved | PASS | Contacts are collected for the full projectile group before any projectile is marked, damaged, or destroyed; each projectile has an independent `hitResolved` guard. |
+| Player/NPC projectile separation remains intact | PASS | Separate projectile groups and team-specific resolution prevent cross-team cancellation or damage. |
+
+### Corrected final verdict
+
+**PASS on static implementation and alignment with DevelopmentDoc.md.** The NPC cooldown now matches the documented 3-second requirement, and all burning-potato projectile visibility, sizing, depth, spawn, lifetime, and hit-detection requirements are present in the current `game.js`.
+
+### Limitations
+
+- Browser runtime testing remains unavailable in this environment, so visual appearance, keyboard focus, exact live timing, and collision behavior under real frame updates were not independently verified.
+- Phaser is loaded from jsDelivr, so runtime testing requires network access.
+
+## 2026-12-10 Final Evaluator Audit — Swept-Circle Reliability (Final)
+
+Inspected the current `DevelopmentDoc.md`, `game.js`, `DeveloperAgent.log`, `index.html`, and required assets. No source files or assets were modified by this evaluation.
+
+### Projectile damage system
+
+- **Whole projectile path:** PASS. Each shot stores its previous position and checks the complete previous-to-current segment against the target center, preventing tunneling.
+- **Generous threshold:** PASS. The collision radius combines the projectile radius with the target body radius plus a 12px margin.
+- **Collect before destroy:** PASS. Contacts are gathered across the whole group before any damage or projectile destruction occurs.
+- **Multiple simultaneous contacts:** PASS. Distinct projectiles can each damage a stationary target in the same update.
+- **One hit per projectile:** PASS. `hitResolved` is checked and set before damage, then the projectile is destroyed.
+- **Correct team targeting:** PASS. Player shots resolve only against the NPC; NPC shots resolve only against the player; there is no projectile-to-projectile collider.
+
+### Other requirements
+
+- **Burning potato:** PASS. It is preloaded and used by player shots with explicit `42x30` rendering, a centered 14px-radius body, depth 30, visibility, player-position spawn, and a 3000ms lifetime.
+- **Cooldowns and damage:** PASS. Player shots deal 10 damage with a 1000ms cooldown. NPC shots deal 1 damage and spray waves use the documented 3000ms interval.
+- **Sprites and inheritance:** PASS. Potato and ogre assets are used, and both subclasses inherit from `Character`.
+- **Movement and collision:** PASS. Arrow keys and W/A/S/D are configured, with character and arena-wall colliders.
+- **Game over/restart:** PASS. Zero HP stops and pauses the game, displays the game-over state, and exposes an interactive restart control.
+
+### Final verdict
+
+**PASS on static implementation and developer-intent alignment.** The recurring intermittent-damage issue is addressed by swept-circle path checks, a generous combined-radius threshold, contact collection before destruction, simultaneous-contact handling, per-projectile hit protection, and strict team targeting. Runtime behavior still requires a local browser smoke test because no browser or JavaScript runtime is available here.
