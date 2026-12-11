@@ -1,7 +1,7 @@
 # Game Explorer
 
 ## Purpose
-Create a fighting game, where the user fights an NPC, both player and NPC should have 100 HP. Create a fighting stage for the user and NPC to fight in. The player can move by using the arrow keys or the keys W,A,S,D. The player can press space to shoot out a ball of red. The player itself is a uniquely generated sprite of a potato and the NPC himself is a uniquely generated sprite of an ogre. The ball of red deals damage for 10 HP, and has a cooldown of 5 seconds. The game itself ends and produces an RESTART screen with the option to restart ONCE the NPC or the user's HP goes down to zero. 
+Create a bullet hell game, where the user fights an NPC, both player and NPC should have 100 HP. The style of the bullet hell game should be reminiscant of Binding of Issac or Brotato. Create a fighting stage for the user and NPC to fight in. The player can move by using the arrow keys or the keys W,A,S,D. The player can press space to shoot out a burning potato(This potato isn't a humanoid its just a sprite of a burning potato). The NPC shoots out a continous wave of balls of blue in where the User has to dodge or else the player risks taking massive amount of damage to their health. The player itself is a uniquely generated sprite of a potato and the NPC himself is a uniquely generated sprite of an ogre. The burning potato attack deals damage for 10 HP, and has a cooldown of 1 second. The game itself ends and produces an RESTART screen with the option to restart ONCE the NPC or the user's HP goes down to zero. 
 
 ## Design
 Use phaser for the development https://phaser.io/oss/examples/v4.1.0/games

@@ -58,3 +58,34 @@
 - Ran `git diff --check` after the gameplay reliability changes.
 - Reviewed the updated source for player projectile normalization, NPC spray speed, per-projectile hit resolution, multi-projectile damage, and guaranteed alpha restoration.
 - Browser runtime testing remains dependent on serving `CodingAgent` locally with a browser and loading Phaser from the CDN.
+
+## Bullet-hell projectile update
+
+- Reduced NPC projectile speed from 155 to 85 so the spray is substantially slower and more readable for dodging.
+- Increased the NPC spray from five shots to a controlled nine-shot fan with fixed, non-tracking directions.
+- Extended NPC projectile lifetime to 9000 ms; bullets remain active until they leave the arena or expire, giving the player time to navigate around the pattern.
+- Separated player and NPC projectile groups and tagged each projectile with its team. There is no projectile-vs-projectile collider, so opposing bullets pass through each other instead of canceling.
+- Reworked hit resolution into explicit team-specific passes. Player projectiles can damage only the NPC, and NPC projectiles can damage only the player.
+- Preserved the per-projectile `hitResolved` guard: each distinct NPC projectile can damage a stationary player once, while multiple different projectiles can all apply their own 1 damage.
+
+## Verification
+
+- `git diff --check` passed.
+- Static assertions passed for the 85-speed spray, nine directions, 9000 ms lifetime, separated projectile groups, team-gated damage, lack of projectile-vs-projectile collision, and per-projectile hit protection.
+- Browser runtime testing remains dependent on serving `CodingAgent` locally with a browser and loading Phaser from the CDN.
+
+## Latest gameplay update
+
+- Re-read the latest Gameplay Updates in `DevelopmentDoc.md` and implemented them in `game.js`.
+- Changed the player special cooldown to exactly 1000 ms.
+- Slowed the NPC spray firing interval from 550 ms to 1250 ms.
+- Widened the nine-shot spray offsets from +/-0.96 radians to +/-1.5 radians, creating larger dodge lanes while preserving the bullet-hell pattern.
+- Preserved separate player/NPC projectile groups and no projectile-vs-projectile collider, so player shots pass through the NPC's special attack.
+- Strengthened the deterministic hit resolver with team-specific projectile passes and an expanded target-body geometry check. Player projectiles now resolve directly against the NPC and cannot be canceled or redirected by NPC projectiles.
+- Added swept projectile-path detection using each shot's previous and current positions, preventing fast player shots from tunneling through the NPC between frames.
+
+## Verification
+
+- `git diff --check` passed after the latest gameplay changes.
+- Reviewed the source for the exact 1000 ms player cooldown, 1250 ms NPC firing interval, wider spray offsets, separated projectile groups, and deterministic player-to-NPC hit handling.
+- Browser runtime testing remains dependent on serving `CodingAgent` locally with a browser and loading Phaser from the CDN.

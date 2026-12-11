@@ -6,9 +6,11 @@ const ARENA = { left: 36, right: WIDTH - 36, top: 112, bottom: HEIGHT - 36 };
 const PLAYER_COLOR = 0xf04444;
 const NPC_COLOR = 0x3986e8;
 const DAMAGE = 10;
-const ATTACK_COOLDOWN = 5000;
+const ATTACK_COOLDOWN = 1000;
 const PLAYER_PROJECTILE_SPEED = 520;
-const NPC_PROJECTILE_SPEED = 155;
+// Slow, readable bullet-hell speed so the player has time to see and dodge.
+const NPC_PROJECTILE_SPEED = 85;
+const NPC_PROJECTILE_LIFETIME = 9000;
 
 class Character extends Phaser.Physics.Arcade.Sprite {
   constructor(scene, x, y, color, name, textureKey) {
@@ -66,12 +68,15 @@ class Character extends Phaser.Physics.Arcade.Sprite {
   }
 
   createProjectile(target, projectileColor, damage = DAMAGE) {
-    const projectile = this.scene.projectiles.create(this.x, this.y, 'projectile');
+    const projectile = this.scene.playerProjectiles.create(this.x, this.y, 'projectile');
     projectile.setTint(projectileColor);
     projectile.setCircle(12);
     projectile.setData('owner', this);
+    projectile.setData('team', 'player');
     projectile.setData('damage', damage);
     projectile.setData('hitResolved', false);
+    projectile.setData('previousX', this.x);
+    projectile.setData('previousY', this.y);
     projectile.body.setAllowGravity(false);
     const direction = new Phaser.Math.Vector2(target.x - this.x, target.y - this.y).normalize();
     projectile.body.setVelocity(direction.x * PLAYER_PROJECTILE_SPEED, direction.y * PLAYER_PROJECTILE_SPEED);
@@ -105,25 +110,30 @@ class NPC extends Character {
 
   fireSpray(target) {
     const centerAngle = Phaser.Math.Angle.Between(this.x, this.y, target.x, target.y);
-    const sprayAngles = [-0.62, -0.31, 0, 0.31, 0.62];
+    // A wide, readable fan of fixed, non-tracking directions. The larger
+    // angular gaps give the player clear lanes to dodge through.
+    const sprayAngles = [-1.5, -1.125, -0.75, -0.375, 0, 0.375, 0.75, 1.125, 1.5];
     // Keep the spray threatening but slow enough that the player has time to
     // read the fixed directions and dodge it.
     const speed = NPC_PROJECTILE_SPEED;
 
     for (const offset of sprayAngles) {
-      const projectile = this.scene.projectiles.create(this.x, this.y, 'projectile');
+      const projectile = this.scene.npcProjectiles.create(this.x, this.y, 'projectile');
       projectile.setTint(NPC_COLOR);
       projectile.setCircle(12);
       projectile.setData('owner', this);
+      projectile.setData('team', 'npc');
       projectile.setData('damage', 1);
       projectile.setData('hitResolved', false);
+      projectile.setData('previousX', this.x);
+      projectile.setData('previousY', this.y);
       projectile.body.setAllowGravity(false);
       this.scene.physics.velocityFromAngle(
         Phaser.Math.RadToDeg(centerAngle + offset),
         speed,
         projectile.body.velocity,
       );
-      this.scene.time.delayedCall(4000, () => {
+      this.scene.time.delayedCall(NPC_PROJECTILE_LIFETIME, () => {
         if (projectile.active) projectile.destroy();
       });
     }
@@ -144,7 +154,7 @@ class NPC extends Character {
     // attack made of non-tracking projectiles with different directions.
     if (!this.isDefeated && distance < 520 && this.scene.time.now >= this.nextSprayAt) {
       this.fireSpray(target);
-      this.nextSprayAt = this.scene.time.now + 550;
+      this.nextSprayAt = this.scene.time.now + 1250;
     }
   }
 }
@@ -163,13 +173,17 @@ class FightScene extends Phaser.Scene {
     this.createTextures();
     this.player = new Player(this, 210, 360);
     this.npc = new NPC(this, 790, 360);
-    this.projectiles = this.physics.add.group({ classType: Phaser.Physics.Arcade.Image, runChildUpdate: false });
+    // Separate teams so bullets never collide with or cancel one another.
+    const projectileConfig = { classType: Phaser.Physics.Arcade.Image, runChildUpdate: false };
+    this.playerProjectiles = this.physics.add.group(projectileConfig);
+    this.npcProjectiles = this.physics.add.group(projectileConfig);
     this.walls = this.physics.add.staticGroup();
     this.createWalls();
     this.physics.add.collider(this.player, this.npc);
     this.physics.add.collider(this.player, this.walls);
     this.physics.add.collider(this.npc, this.walls);
-    this.physics.add.collider(this.projectiles, this.walls, this.destroyProjectile, null, this);
+    this.physics.add.collider(this.playerProjectiles, this.walls, this.destroyProjectile, null, this);
+    this.physics.add.collider(this.npcProjectiles, this.walls, this.destroyProjectile, null, this);
 
     this.cursors = this.input.keyboard.createCursorKeys();
     this.keys = this.input.keyboard.addKeys({ up: 'W', left: 'A', down: 'S', right: 'D' });
@@ -226,24 +240,44 @@ class FightScene extends Phaser.Scene {
   }
 
   resolveProjectileHits() {
-    this.projectiles.children.each((projectile) => {
-      if (!projectile.active || projectile.getData('hitResolved')) return;
-      const owner = projectile.getData('owner');
-      const target = owner === this.player ? this.npc : this.player;
+    this.resolveTeamHits(this.playerProjectiles, 'player', this.npc);
+    this.resolveTeamHits(this.npcProjectiles, 'npc', this.player);
+  }
+
+  resolveTeamHits(projectileGroup, team, target) {
+    projectileGroup.children.each((projectile) => {
+      if (!projectile.active || projectile.getData('team') !== team || projectile.getData('hitResolved')) return;
       if (!target || target.isDefeated || !target.body) return;
 
-      const projectileCircle = new Phaser.Geom.Circle(projectile.x, projectile.y, 12);
+      // Resolve hits ourselves instead of relying on Arcade overlap ordering.
+      // Use the projectile's current center and a slightly expanded target
+      // rectangle so fast red shots cannot tunnel through the ogre between
+      // physics steps. Team-specific groups ensure this check can never target
+      // the other projectile group.
+      const projectileRadius = 12;
       const targetRectangle = new Phaser.Geom.Rectangle(
-        target.body.x,
-        target.body.y,
-        target.body.width,
-        target.body.height,
+        target.body.x - projectileRadius,
+        target.body.y - projectileRadius,
+        target.body.width + projectileRadius * 2,
+        target.body.height + projectileRadius * 2,
       );
-      if (!Phaser.Geom.Intersects.CircleToRectangle(projectileCircle, targetRectangle)) return;
+      const previousX = projectile.getData('previousX');
+      const previousY = projectile.getData('previousY');
+      const projectilePath = new Phaser.Geom.Line(
+        Number.isFinite(previousX) ? previousX : projectile.x,
+        Number.isFinite(previousY) ? previousY : projectile.y,
+        projectile.x,
+        projectile.y,
+      );
+      const hit = Phaser.Geom.Rectangle.Contains(targetRectangle, projectile.x, projectile.y)
+        || Phaser.Geom.Intersects.LineToRectangle(projectilePath, targetRectangle);
+      projectile.setData('previousX', projectile.x);
+      projectile.setData('previousY', projectile.y);
+      if (!hit) return;
 
-      // Mark before applying damage. This guarantees one damage event per
-      // projectile while allowing multiple different spray balls to damage
-      // the player during the same update.
+      // Mark before applying damage. Every distinct NPC projectile gets its
+      // own damage event, even if several hit a stationary player in one
+      // frame; only this same projectile is prevented from hitting twice.
       projectile.setData('hitResolved', true);
       target.takeDamage(projectile.getData('damage'));
       projectile.destroy();

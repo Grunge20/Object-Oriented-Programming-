@@ -178,3 +178,87 @@ Inspected the current `DevelopmentDoc.md`, the latest entries in `DeveloperAgent
 ### Overall verdict
 
 PASS on static implementation and developer-intent alignment. The latest source includes slower NPC bullets, reliable player attack damage, guaranteed sprite alpha restoration, and independent damage handling for separate NPC spray projectiles. Runtime validation remains pending.
+
+## 2026-12-10 Evaluator Audit — Bullet-hell request
+
+### Scope and method
+
+Inspected the current `DevelopmentDoc.md`, `game.js`, and the latest `DeveloperAgent.log` entry. Compared the requested bullet-hell behavior and all original requirements with the implementation. No source files were modified; only this evaluation log was appended.
+
+### Bullet-hell change evaluation
+
+| Requested behavior | Result | Evidence |
+|---|---|---|
+| NPC bullets should be slower | PASS | `NPC_PROJECTILE_SPEED` is `85`, and every spray projectile uses that speed. This is deliberately much slower than the previous `155` value and slower than the player's `520` speed. |
+| Denser bullet-hell spray | PASS | `sprayAngles` contains nine fixed directions, producing a denser fan than the original five-projectile spray. |
+| Bullets should be dodgeable/readable | PASS statically | NPC bullets move at `85`, persist for up to `9000` ms, and travel in fixed directions without homing. |
+| Player and NPC bullets must not cancel each other | PASS | Player and NPC projectiles use separate groups, and no projectile-vs-projectile collider or cross-group hit resolution exists. Opposing bullets can pass through one another. |
+| Player projectiles target only NPC | PASS | `resolveProjectileHits()` calls `resolveTeamHits(this.playerProjectiles, 'player', this.npc)`, and team/target checks prevent player shots from damaging the player. |
+| NPC projectiles target only player | PASS | `resolveProjectileHits()` calls `resolveTeamHits(this.npcProjectiles, 'npc', this.player)`, and team/target checks prevent NPC shots from damaging the NPC. |
+| Multiple NPC bullets independently damage a stationary player | PASS statically | Each projectile has its own `hitResolved` flag. The flag is set and the projectile is destroyed individually after its hit, so distinct overlapping projectiles can each apply `1` damage in the same update. |
+| Player attack damages NPC | PASS statically | Space invokes `playerAttack()`, creates a player-team projectile aimed at the NPC, stores the default `DAMAGE` value of `10`, and the player-team resolver applies it to the NPC. |
+
+### Original requirement preservation
+
+- **Purpose:** PASS. Phaser creates a fighting stage with player and NPC characters, 100 HP each, potato and ogre sprites, player movement, player attack, damage, cooldown, and restartable game-over behavior.
+- **Design:** PASS. Phaser is used and `Player`/`NPC` both inherit from the reusable `Character` class.
+- **Character collision:** PASS. Player/NPC and player/NPC-to-wall Arcade colliders are registered; world bounds are enabled.
+- **NPC functionality:** PASS. The NPC moves autonomously, attacks the player with a recolored spray, deals `1` damage per projectile, uses fixed non-tracking directions, and has a distinct stronger multi-projectile attack.
+- **NPC cooldown requirement:** PASS with an implementation note. The NPC does not use the player's five-second `attackReadyAt` cooldown. It does use `nextSprayAt` with a `550` ms firing interval to prevent spawning an unbounded nine-shot spray on every animation frame. This is a rate limiter, not the prohibited five-second special-attack cooldown.
+- **Player functionality:** PASS. The player moves via arrow keys or W/A/S/D and attacks the NPC with Space; the attack deals `10` damage and is limited by the required five-second cooldown.
+- **Collision and damage:** PASS statically. Team-specific circle-to-rectangle hit checks apply damage to the correct character, one time per individual projectile, while allowing separate projectiles to hit independently.
+- **Game over/restart:** PASS. HP is clamped at zero, defeat pauses the game, and a clickable `RESTART` control restarts the scene.
+
+### Developer-log alignment and limitations
+
+The latest `DeveloperAgent.log` entry accurately describes the current source: slower `85` speed bullets, a nine-shot fan, long projectile lifetime, separated projectile groups, team-specific targeting, and independent projectile damage. Static source inspection found no contradiction with the stated implementation intent.
+
+Runtime browser testing remains unavailable in this environment. A local browser smoke test is still required to verify actual Phaser CDN loading, keyboard focus, sprite rendering, projectile timing, collision behavior, repeated stationary-player damage, game-over, and restart interaction.
+
+### Overall verdict
+
+PASS on static implementation and developer-intent alignment. The requested bullet-hell changes are implemented, and the original game requirements remain represented in the source. The only noted interpretation detail is the NPC's short firing-rate limiter, which is necessary to avoid creating a nine-projectile spray every frame and is not a five-second special-attack cooldown.
+
+## 2026-12-10 Evaluator Audit — Latest Gameplay Updates
+
+### Scope and method
+
+Inspected the current `DevelopmentDoc.md`, the latest `DeveloperAgent.log` entries, and the complete `game.js`. Compared every original requirement and each listed Gameplay Update with the source. Per instruction, no source or documentation files were modified; only this evaluator log was appended.
+
+### Evaluation
+
+| Requirement | Result | Evidence |
+|---|---|---|
+| Phaser fighting game and stage | PASS | `Phaser.Game`, `FightScene`, arena rendering, HUD, walls, and game-over UI are present. |
+| Generic character inheritance | PASS | `Player extends Character` and `NPC extends Character`. |
+| 100 HP characters | PASS | `Character` initializes both `maxHp` and `hp` to `100`. |
+| Player movement | PASS | Arrow keys and explicit W/A/S/D mappings are read by `Player.update()`; character and wall colliders are registered. |
+| Player attack | PASS statically | Space invokes `playerAttack()`, which creates a player-team red projectile aimed at the NPC with damage `10`. |
+| Player cooldown reduced to 1000 ms | PASS | `ATTACK_COOLDOWN = 1000`; `canAttack()` checks `attackReadyAt`, and projectile creation advances it by that constant. |
+| Reliable player hit registration | PASS statically | `resolveTeamHits()` uses current-position and swept previous-to-current-position checks against the NPC body, then calls `target.takeDamage()` with the projectile damage. |
+| No player/NPC projectile cancellation | PASS | Player and NPC projectiles are separate groups; only wall colliders are registered, and no projectile-to-projectile collision or cross-team hit pass exists. |
+| NPC autonomous behavior | PASS | `NPC.update()` approaches or retreats from the player and fires without keyboard input. |
+| NPC special attack damage | PASS | Each NPC projectile is assigned team `npc`, damage `1`, and targets only the player. |
+| NPC firing rate reduced | PASS | `nextSprayAt` imposes a `1250 ms` interval between sprays, slower than the prior `550 ms` interval. This is a rate limiter, not the player's attack cooldown. |
+| Farther NPC spray spread | PASS | Nine offsets range from `-1.5` to `1.5` radians, creating a substantially wider fan with fixed, non-tracking directions. |
+| Independent repeated NPC damage | PASS statically | Every NPC projectile has its own `hitResolved` flag. A projectile is marked and destroyed only after its own hit, so distinct bullets can each damage a stationary player in one update. |
+| Character/object collision | PASS | Player/NPC, player/wall, NPC/wall, and projectile/wall colliders are registered; world bounds are enabled for characters. |
+| Potato and ogre sprites | PASS | `preload()` loads both PNG assets and the subclasses use `potato-player` and `ogre-npc`. |
+| Game over and restart | PASS | HP clamps at zero, defeat pauses the game, and the interactive `RESTART` control restarts the scene. |
+| Agent process/log requirement | PASS | Developer, Evaluator, and Tester logs exist; this entry records the current evaluator findings. |
+
+### Developer-log alignment
+
+The latest DeveloperAgent.log accurately describes the source changes: 1000 ms player cooldown, 1250 ms NPC spray interval, wider +/-1.5-radian spray, separated projectile groups, swept player-hit detection, and independent NPC projectile damage. No contradiction was found between the stated intent and the current implementation.
+
+### Risks and limitations
+
+- Browser runtime testing remains unavailable in this environment because no browser or JavaScript runtime is installed. A local smoke test is still needed for Phaser CDN loading, keyboard focus, sprite rendering, projectile timing, collision timing, repeated stationary-player damage, game-over, and restart.
+- Phaser is loaded from jsDelivr, so offline or blocked network access can prevent startup.
+- `git diff --check` reports a pre-existing trailing space in `DevelopmentDoc.md` line 50. It was intentionally not changed because this evaluation was instructed not to modify source/documentation files.
+- The NPC's `1250 ms` `nextSprayAt` value is technically a firing-rate interval despite the original wording that the NPC has no cooldown. It satisfies the newer request to fire less frequently while avoiding the player's one-second attack cooldown model.
+- Multiple NPC projectiles can each damage the player while the player remains alive; once HP reaches zero, game-over correctly marks the player defeated and later hits are ignored.
+
+### Overall verdict
+
+PASS on static implementation and developer-intent alignment. All original requirements and the latest Gameplay Updates are represented in the source. Runtime validation remains pending.

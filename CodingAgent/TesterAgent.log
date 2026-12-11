@@ -67,6 +67,59 @@ Runtime limitations:
 
 Tester Agent did not modify source files. This appended section is the only updated artifact.
 
+## Tester Agent Report — Latest gameplay-update validation
+
+Date: 2026-12-10
+Scope: CodingAgent/DevelopmentDoc.md, CodingAgent/index.html, CodingAgent/game.js, CodingAgent/styles.css, and CodingAgent/assets/*.png
+
+Result: STATIC SOURCE CHECKS PASSED; REPOSITORY-WIDE DIFF CHECK HAS A DOCUMENTATION WHITESPACE FAILURE; BROWSER RUNTIME TESTING UNAVAILABLE.
+
+Checks performed:
+- Development Doc latest updates: PASS. Verified the 1-second player cooldown, reduced NPC fire frequency, wider spray, reliable player hits, and independent NPC projectile damage requirements are present.
+- `git diff --check`: FAIL (exit 2) because `CodingAgent/DevelopmentDoc.md:50` contains trailing whitespace. Source-only diff check for `game.js`, `index.html`, `styles.css`, and assets: PASS (exit 0). No source or documentation content was changed by this test run.
+- HTML parsing: PASS. `index.html` parsed successfully with Python's `html.parser`.
+- Source assertions: PASS. Verified player cooldown is exactly `1000`, NPC spray interval is `1250` (> `550`), spray extrema are `-1.5` and `1.5` (wider than +/- `0.96`), player/NPC projectile groups are separate, no projectile-versus-projectile collider or overlap exists, swept player-hit detection uses `Phaser.Geom.Line` and `LineToRectangle`, and per-projectile `hitResolved` guards plus independent team hit resolution are present.
+- Assets: PASS. `assets/potato-player.png` and `assets/ogre-npc.png` exist and have valid PNG signatures.
+- Controls: PASS. Arrow-key cursor input, explicit W/A/S/D mapping, and Space attack input are configured.
+
+Runtime limitations:
+- No Node.js or browser executable is installed, so JavaScript execution, Phaser rendering, keyboard play, bullet trajectories, collision timing, damage accumulation, and restart behavior could not be exercised interactively.
+- Phaser remains dependent on the online jsDelivr CDN when run in a browser.
+
+Tester Agent did not modify source files. This appended section is the only updated artifact.
+
+## Tester Agent Report — Bullet-hell projectile regression validation
+
+Date: 2026-12-10
+Scope: CodingAgent/index.html, CodingAgent/styles.css, CodingAgent/game.js, and CodingAgent/assets/*.png
+
+Result: STATIC CHECKS PASSED; JAVASCRIPT/BROWSER RUNTIME TESTING UNAVAILABLE.
+
+Checks performed:
+- `git diff --check`: PASS (exit 0).
+- Python `html.parser`: PASS; `index.html` parsed successfully.
+- HTML dependency assertions: PASS. `styles.css`, Phaser 3.90.0 CDN loading, and deferred `game.js` startup are present.
+- Targeted projectile assertions: PASS, 10/10:
+  - Player and NPC use separate projectile groups.
+  - NPC projectile speed is 85, slower than player projectile speed 520.
+  - NPC projectile lifetime is 9000 ms.
+  - NPC spray contains 9 fixed directions.
+  - Spray uses fixed `velocityFromAngle` directions and does not track after firing.
+  - No projectile-versus-projectile collider or overlap is registered.
+  - Each projectile has a per-projectile `hitResolved` damage guard.
+  - Player projectiles resolve damage only against the NPC.
+  - Player attack damage remains 10.
+  - NPC projectile damage remains 1.
+- Source whitespace validation: PASS. No trailing whitespace in `index.html`, `styles.css`, or `game.js`.
+- Asset checks: PASS. `potato-player.png` and `ogre-npc.png` are non-empty readable PNG files with valid PNG signatures; both report as 1254 x 1254 RGBA PNGs.
+
+Runtime limitations:
+- No Node.js, npm, npx, Deno, or Bun executable is installed, so JavaScript syntax checking and automated Phaser execution could not be run.
+- No Chromium, Chrome, or Firefox executable is installed, so canvas rendering, keyboard input, bullet trajectories, projectile separation, collision timing, damage accumulation, and restart behavior could not be exercised interactively.
+- Phaser remains dependent on the online jsDelivr CDN when run in a browser.
+
+Tester Agent did not modify source files. This appended section is the only updated artifact.
+
 ## Tester Agent Report — Projectile and hit-resolution regression validation
 
 Date: 2026-12-10
