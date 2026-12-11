@@ -7,6 +7,8 @@ const PLAYER_COLOR = 0xf04444;
 const NPC_COLOR = 0x3986e8;
 const DAMAGE = 10;
 const ATTACK_COOLDOWN = 5000;
+const PLAYER_PROJECTILE_SPEED = 520;
+const NPC_PROJECTILE_SPEED = 155;
 
 class Character extends Phaser.Physics.Arcade.Sprite {
   constructor(scene, x, y, color, name, textureKey) {
@@ -42,7 +44,19 @@ class Character extends Phaser.Physics.Arcade.Sprite {
     if (this.isDefeated) return;
     this.hp = Math.max(0, this.hp - amount);
     this.scene.updateHud();
-    this.scene.tweens.add({ targets: this, alpha: 0.3, duration: 80, yoyo: true, repeat: 2 });
+    // A hit can arrive while the previous flash is still running. Kill the
+    // old tween and explicitly restore full opacity when the new one ends so
+    // the potato/ogre can never remain transparent.
+    this.scene.tweens.killTweensOf(this);
+    this.setAlpha(1);
+    this.scene.tweens.add({
+      targets: this,
+      alpha: 0.3,
+      duration: 80,
+      yoyo: true,
+      repeat: 2,
+      onComplete: () => this.setAlpha(1),
+    });
     if (this.hp === 0) {
       this.isDefeated = true;
       this.setVelocity(0, 0);
@@ -57,11 +71,10 @@ class Character extends Phaser.Physics.Arcade.Sprite {
     projectile.setCircle(12);
     projectile.setData('owner', this);
     projectile.setData('damage', damage);
+    projectile.setData('hitResolved', false);
     projectile.body.setAllowGravity(false);
-    projectile.body.setVelocity(
-      (target.x - this.x) * 2.5,
-      (target.y - this.y) * 2.5,
-    );
+    const direction = new Phaser.Math.Vector2(target.x - this.x, target.y - this.y).normalize();
+    projectile.body.setVelocity(direction.x * PLAYER_PROJECTILE_SPEED, direction.y * PLAYER_PROJECTILE_SPEED);
     this.attackReadyAt = this.scene.time.now + ATTACK_COOLDOWN;
     this.scene.time.delayedCall(2200, () => {
       if (projectile.active) projectile.destroy();
@@ -93,7 +106,9 @@ class NPC extends Character {
   fireSpray(target) {
     const centerAngle = Phaser.Math.Angle.Between(this.x, this.y, target.x, target.y);
     const sprayAngles = [-0.62, -0.31, 0, 0.31, 0.62];
-    const speed = 330;
+    // Keep the spray threatening but slow enough that the player has time to
+    // read the fixed directions and dodge it.
+    const speed = NPC_PROJECTILE_SPEED;
 
     for (const offset of sprayAngles) {
       const projectile = this.scene.projectiles.create(this.x, this.y, 'projectile');
@@ -101,13 +116,14 @@ class NPC extends Character {
       projectile.setCircle(12);
       projectile.setData('owner', this);
       projectile.setData('damage', 1);
+      projectile.setData('hitResolved', false);
       projectile.body.setAllowGravity(false);
       this.scene.physics.velocityFromAngle(
         Phaser.Math.RadToDeg(centerAngle + offset),
         speed,
         projectile.body.velocity,
       );
-      this.scene.time.delayedCall(2200, () => {
+      this.scene.time.delayedCall(4000, () => {
         if (projectile.active) projectile.destroy();
       });
     }
@@ -154,8 +170,6 @@ class FightScene extends Phaser.Scene {
     this.physics.add.collider(this.player, this.walls);
     this.physics.add.collider(this.npc, this.walls);
     this.physics.add.collider(this.projectiles, this.walls, this.destroyProjectile, null, this);
-    this.physics.add.overlap(this.projectiles, this.player, this.hitCharacter, this.canHit, this);
-    this.physics.add.overlap(this.projectiles, this.npc, this.hitCharacter, this.canHit, this);
 
     this.cursors = this.input.keyboard.createCursorKeys();
     this.keys = this.input.keyboard.addKeys({ up: 'W', left: 'A', down: 'S', right: 'D' });
@@ -211,19 +225,29 @@ class FightScene extends Phaser.Scene {
     if (!this.gameOver && this.player.canAttack(this.time.now)) this.player.createProjectile(this.npc, PLAYER_COLOR);
   }
 
-  canHit(firstObject, secondObject) {
-    const projectile = firstObject.getData('damage') !== undefined ? firstObject : secondObject;
-    const character = projectile === firstObject ? secondObject : firstObject;
-    return projectile.active && typeof character.takeDamage === 'function'
-      && projectile.getData('owner') !== character && !character.isDefeated;
-  }
+  resolveProjectileHits() {
+    this.projectiles.children.each((projectile) => {
+      if (!projectile.active || projectile.getData('hitResolved')) return;
+      const owner = projectile.getData('owner');
+      const target = owner === this.player ? this.npc : this.player;
+      if (!target || target.isDefeated || !target.body) return;
 
-  hitCharacter(firstObject, secondObject) {
-    const projectile = firstObject.getData('damage') !== undefined ? firstObject : secondObject;
-    const character = projectile === firstObject ? secondObject : firstObject;
-    if (!projectile.active || typeof character.takeDamage !== 'function') return;
-    character.takeDamage(projectile.getData('damage'));
-    projectile.destroy();
+      const projectileCircle = new Phaser.Geom.Circle(projectile.x, projectile.y, 12);
+      const targetRectangle = new Phaser.Geom.Rectangle(
+        target.body.x,
+        target.body.y,
+        target.body.width,
+        target.body.height,
+      );
+      if (!Phaser.Geom.Intersects.CircleToRectangle(projectileCircle, targetRectangle)) return;
+
+      // Mark before applying damage. This guarantees one damage event per
+      // projectile while allowing multiple different spray balls to damage
+      // the player during the same update.
+      projectile.setData('hitResolved', true);
+      target.takeDamage(projectile.getData('damage'));
+      projectile.destroy();
+    });
   }
 
   destroyProjectile(projectile) { projectile.destroy(); }
@@ -248,6 +272,7 @@ class FightScene extends Phaser.Scene {
     if (this.gameOver) return;
     this.player.update(this.cursors, this.keys);
     this.npc.update(this.player);
+    this.resolveProjectileHits();
     const remaining = Math.max(0, this.player.attackReadyAt - this.time.now);
     this.cooldownLabel.setText(remaining ? `FIRE: ${(remaining / 1000).toFixed(1)}s` : 'READY').setColor(remaining ? '#ffd27d' : '#bfe8ca');
   }

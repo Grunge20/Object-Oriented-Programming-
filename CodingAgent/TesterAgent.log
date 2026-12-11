@@ -66,3 +66,31 @@ Runtime limitations:
 - Phaser remains dependent on the online jsDelivr CDN when run in a browser.
 
 Tester Agent did not modify source files. This appended section is the only updated artifact.
+
+## Tester Agent Report — Projectile and hit-resolution regression validation
+
+Date: 2026-12-10
+Scope: CodingAgent/index.html, CodingAgent/styles.css, CodingAgent/game.js, and CodingAgent/assets/*.png
+
+Result: STATIC CHECKS PASSED; JAVASCRIPT/BROWSER RUNTIME TESTING UNAVAILABLE.
+
+Checks performed:
+- `git diff --check`: PASS.
+- Python `html.parser`: PASS. `index.html` parsed successfully.
+- HTML dependency assertions: PASS. Stylesheet, Phaser 3.90.0 CDN, and deferred `game.js` loading remain present.
+- Targeted source assertions: PASS, 9/9:
+  - NPC projectile speed is 155, slower than the player projectile speed of 520.
+  - Player projectile velocity is explicitly assigned from a normalized direction using the fixed player speed.
+  - Player projectile damage defaults to `DAMAGE`, which remains 10.
+  - Each projectile has a `hitResolved` guard, is marked before damage, and is destroyed after its single hit.
+  - NPC spray projectiles independently carry 1 damage; the hit loop has no player-wide invulnerability gate, so separate NPC projectiles can each damage the player.
+  - Damage flash alpha is explicitly restored to 1 before and after the tween.
+  - Potato/ogre assets remain preloaded and assigned to the Player/NPC textures.
+  - Arrow keys, explicit WASD mapping, and Space attack input remain configured.
+- Asset checks: PASS. `potato-player.png` and `ogre-npc.png` are readable, non-empty PNGs with valid signatures and dimensions 1254 x 1254 RGBA.
+- Source whitespace validation: PASS for `index.html`, `styles.css`, and `game.js`.
+
+Runtime limitations:
+- No Node.js, npm, Deno, Bun, or browser executable is installed, so Phaser execution, keyboard input, projectile trajectories, collision timing, damage accumulation, alpha animation, and restart behavior could not be exercised interactively.
+
+Tester Agent did not modify source files. This appended section is the only updated artifact.

@@ -44,3 +44,17 @@
 - Preserved player red projectile damage (10), player five-second cooldown, WASD/arrow movement, defensive collision-order detection, wall and character collisions, game-over, and restart behavior.
 - Updated character physics bodies for the larger sprite art and retained the generic `Character` inheritance structure.
 - Feasible static verification was run after editing: file checks, `git diff --check`, and source assertions for preload, sprite keys, spray directions, NPC damage, and preserved player behavior.
+
+## 2026-12-10 Gameplay reliability fixes
+
+- Reduced NPC spray projectile speed from 330 to 155 and extended their lifetime so the player has substantially more time to identify the fixed spray directions and dodge.
+- Normalized player projectile direction and set a fixed speed of 520, ensuring the red attack reaches the NPC consistently regardless of distance and applies its configured 10 damage.
+- Reworked projectile-character damage from Phaser group overlap callbacks to deterministic per-projectile circle/rectangle checks in `FightScene.resolveProjectileHits()`.
+- Added a `hitResolved` flag before damage is applied so one projectile cannot deal damage twice, while separate NPC spray projectiles can each deal their own 1 damage during the same update.
+- Fixed the damage flash by killing overlapping flash tweens, restoring alpha before each flash, and explicitly setting alpha back to 1 on completion.
+
+## Verification
+
+- Ran `git diff --check` after the gameplay reliability changes.
+- Reviewed the updated source for player projectile normalization, NPC spray speed, per-projectile hit resolution, multi-projectile damage, and guaranteed alpha restoration.
+- Browser runtime testing remains dependent on serving `CodingAgent` locally with a browser and loading Phaser from the CDN.

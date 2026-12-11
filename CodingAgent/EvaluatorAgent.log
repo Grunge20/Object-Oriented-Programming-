@@ -138,3 +138,43 @@ Browser execution was not available in this environment, and Node.js is not inst
 ### Overall verdict
 
 PASS. The latest Developer Agent intent matches the current implementation, and every original and newly added Development Doc requirement is represented in the code. The only limitation is the absence of browser/runtime verification, not a detected source-level requirement gap.
+
+## 2026-12-10 Evaluator Audit — Latest gameplay fixes
+
+### Scope and method
+
+Inspected the current `DevelopmentDoc.md`, the latest entries in `DeveloperAgent.log`, and the complete `game.js`. Compared the reported implementation intent against the source and ran read-only source checks plus `git diff --check`. No source files were modified; only this evaluation log was appended.
+
+### Requirement and fix verification
+
+| Requirement or reported fix | Result | Evidence |
+|---|---|---|
+| Phaser fighting game and fighting stage | PASS | `Phaser.Game`, `FightScene`, arena drawing, HUD, walls, and game-over UI are implemented. |
+| Generic character inheritance | PASS | `Player extends Character` and `NPC extends Character`. |
+| Player and NPC start with 100 HP | PASS | `Character` initializes `maxHp` and `hp` to `100`. |
+| Player movement | PASS | Cursor keys and explicit W/A/S/D mappings are read in `Player.update()`. Character/world/wall colliders constrain movement. |
+| Player attack and damage | PASS | Space calls `playerAttack()`, which creates a red projectile with the default `DAMAGE` value of `10`. `resolveProjectileHits()` selects the opposing NPC and calls `takeDamage(10)`. |
+| Player five-second cooldown | PASS | `ATTACK_COOLDOWN` is `5000`; `canAttack()` enforces `attackReadyAt`, and player projectile creation advances that timestamp. |
+| NPC autonomous attack | PASS | `NPC.update()` approaches/retreats and fires without keyboard input when the player is in range. |
+| NPC spray pattern and fixed directions | PASS | Five offsets `[-0.62, -0.31, 0, 0.31, 0.62]` create distinct velocities once at launch; no homing/update correction exists. |
+| NPC special move damage | PASS | Every NPC spray projectile stores damage `1` and targets only the player. |
+| NPC has no five-second special cooldown | PASS, with implementation note | NPC does not use `attackReadyAt` or `canAttack()`. `nextSprayAt` adds a 550 ms firing-rate interval between sprays so the game does not create five projectiles every frame; this is not the player-style attack cooldown. |
+| Slower NPC bullets | PASS | `NPC_PROJECTILE_SPEED` is `155`, and `fireSpray()` uses it. This is slower than the prior logged value of `330` and gives more dodge time. |
+| All NPC bullets apply damage independently | PASS statically | Each projectile starts with its own `hitResolved: false`; the per-projectile loop marks only that projectile before applying its stored damage, destroys only that projectile, and does not impose a one-hit-per-spray restriction. Multiple separate balls can therefore each apply `1` damage in the same update. |
+| Reliable player damage | PASS statically | The previous overlap callback path is replaced by deterministic circle-to-rectangle checks in `resolveProjectileHits()`. The player projectile's opposing target is selected from its owner and receives the stored damage. |
+| Player sprite alpha restoration | PASS | `takeDamage()` kills existing hit tweens, sets alpha to `1` before flashing, and explicitly sets alpha to `1` in `onComplete`. |
+| Collision, defeat, restart | PASS | Player/NPC and wall colliders exist; HP clamps at zero; defeat pauses the game and displays an interactive `RESTART` control. |
+| Potato and ogre sprites | PASS | `preload()` loads the two required PNG assets and the respective subclasses use the matching texture keys. |
+| Agent-log process | PASS | Developer, Evaluator, and Tester logs are present; this audit records the evaluator findings. |
+
+### Risks and limitations
+
+- Browser runtime behavior remains unverified in this environment because no browser or JavaScript runtime is available. A local browser smoke test is still needed for Phaser CDN loading, keyboard focus, sprite rendering, projectile trajectories, collision timing, repeated damage, alpha restoration, game-over, and restart.
+- Phaser is loaded from jsDelivr, so offline startup can fail even though the local app files are present.
+- The NPC's 550 ms `nextSprayAt` interval is intentionally a firing-rate limiter. If the requirement is interpreted literally as permitting a new spray on every frame, this is a behavioral interpretation risk; it does not impose the requested five-second cooldown.
+- Multiple projectiles can each damage the player only while the player remains above zero HP. Once one projectile reduces HP to zero, game-over marks the player defeated and later projectiles are correctly ignored.
+- `git diff --check` passed. Static inspection found no source-level gap for the requested fixes.
+
+### Overall verdict
+
+PASS on static implementation and developer-intent alignment. The latest source includes slower NPC bullets, reliable player attack damage, guaranteed sprite alpha restoration, and independent damage handling for separate NPC spray projectiles. Runtime validation remains pending.
